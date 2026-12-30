@@ -86,6 +86,8 @@ The [local rollback driver](src/rollback.js) accepts the same input pairs. The [
 
 Run `node tests/forced-rollback.mjs` to delay both input streams through a full match and compare two local peers against a third simulation. The [reproduction instructions](tests/traces/README.md#reproduce-a-withdrawn-ko) show how to inspect a late parry that prevented a knockout.
 
+The optional [browser networking experiments](tests/netcode/README.md) test GGRS rollback with simulated delivery and Matchbox WebRTC between local browser processes separately. The offline game has no networking dependency.
+
 ### Test a character package
 
 To exercise [independent air attacks and personal actions](data/README.md#airborne-normals-and-personal-actions) in a disposable roster, run `node tests/air-actions.mjs`. For a browser check, retain the fixture in a new directory with `node tests/air-actions.mjs --stage .tools/air-test` and run `node tests/air-guide.cjs .tools/air-test/Bloodsport.html`. These commands use the same build tools and keep the regular roster intact.

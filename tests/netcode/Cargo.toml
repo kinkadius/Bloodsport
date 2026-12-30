@@ -1,0 +1,15 @@
+[package]
+name = "bloodsport-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ggrs = { version = "=0.13.0", features = ["wasm-bindgen"] }
+matchbox_socket = { version = "=0.15.0", default-features = false, features = ["ggrs"] }
+wasm-bindgen = "=0.2.131"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
