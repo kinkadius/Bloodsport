@@ -1,0 +1,500 @@
+namespace bloodsport
+
+priv fn facing_pair(swap: bool) -> Match {
+    let g = opening(0)
+    g.phase = 1
+    if swap {
+        g.p.x = 906
+        g.cpu.x = 374
+    }
+    step_two(mut g, 0, 0)
+    move g
+}
+
+priv fn repeat_input(mut g: Match, a: i32, b: i32, count: i32) {
+    for _ in 0..count { step_two(mut g, a, b) }
+}
+
+test "SOCD neutralizes each opposing pair independently and retains attacks and stream flags" {
+    let buttons = LP | LK | MP | MK | HP | HK | SPECIAL | BURST | GUARD | RESYNC_INPUT
+    let x = LEFT | RIGHT
+    let y = UP | DOWN
+    assert canonical_input(x | y | buttons | 512 | 32768) == buttons
+    assert clean_input(x | DOWN | buttons) == (DOWN | buttons)
+    assert clean_input(x | UP) == UP
+    assert clean_input(y | RIGHT) == RIGHT
+    assert clean_input(y | LEFT) == LEFT
+    assert clean_input(LEFT | UP | buttons) == (LEFT | UP | buttons)
+    let g = facing_pair(false)
+    step_two(mut g, x | y, x | y)
+    assert g.p.x == 374 && g.cpu.x == 906 && g.p.y == 0 && g.cpu.y == 0
+    assert g.p.previous == 0 && g.cpu.previous == 0
+    assert g.p.history_0 == 0 && g.cpu.history_0 == 32768
+    assert g.p.guard == 0 && g.cpu.guard == 0 && g.p.crouch == 0 && g.cpu.crouch == 0
+    assert g.p.charge == 0 && g.cpu.down_time == 0 && g.p.tap == 0 && g.cpu.tap == 0
+    step_two(mut g, x | DOWN, y | RIGHT)
+    assert g.p.previous == DOWN && g.p.tap == DOWN && g.p.down_time == 14
+    assert g.p.crouch == 1 && g.p.guard == 0 && g.p.x == 374
+    assert g.cpu.previous == RIGHT && g.cpu.tap == LEFT && g.cpu.charge == 1
+    assert g.cpu.guard == 1 && g.cpu.crouch == 0 && g.cpu.x == 910
+}
+
+test "staggered opposites release a cleaned direction and the survivor becomes a fresh edge" {
+    let g = facing_pair(false)
+    step_two(mut g, LEFT, DOWN)
+    assert g.p.charge == 1 && g.cpu.crouch == 1
+    step_two(mut g, LEFT | RIGHT, UP | DOWN)
+    assert g.p.pressed == 0 && g.cpu.pressed == 0
+    assert g.p.released == LEFT && g.cpu.released == DOWN
+    assert g.p.guard == 0 && g.p.charge_gap == 1 && g.cpu.crouch == 0
+    step_two(mut g, LEFT | RIGHT, UP | DOWN)
+    assert g.p.released == 0 && g.cpu.released == 0
+    let other = g.clone()
+    step_two(mut other, LEFT, DOWN)
+    assert other.p.pressed == LEFT && other.cpu.pressed == DOWN
+    assert other.p.charge == 2 && other.cpu.down_time == 14
+    step_two(mut g, RIGHT, UP)
+    assert g.p.pressed == RIGHT && g.p.tap == RIGHT && g.p.forward_time == 14
+    assert g.cpu.pressed == UP && g.cpu.tap == UP && g.cpu.pre_jump == 3 && g.cpu.y == 0
+    assert g.p.history_1 == 0 && g.cpu.history_1 == 32768
+}
+
+test "opposites across a side switch replay exactly as cleaned masks through freeze" {
+    let g = facing_pair(false)
+    g.p.x = 906
+    g.cpu.x = 374
+    let replay = g.clone()
+    step_two(mut g, LEFT | RIGHT, UP | DOWN)
+    step_two(mut replay, 0, 0)
+    assert g == replay && g.p.dir == -1 && g.cpu.dir == 1
+    g.freeze = 2
+    replay.freeze = 2
+    step_two(mut g, LEFT | RIGHT | DOWN, RIGHT | LEFT | DOWN)
+    step_two(mut replay, DOWN, DOWN)
+    assert g == replay
+    step_two(mut g, UP | DOWN | LEFT | HP, UP | DOWN | RIGHT | MP)
+    step_two(mut replay, LEFT | HP, RIGHT | MP)
+    assert g == replay && g.p.buffer == WAVE && g.cpu.buffer == WAVE
+    step_two(mut g, 0, 0)
+    step_two(mut replay, 0, 0)
+    assert g == replay && g.p.attack == WAVE && g.cpu.attack == WAVE
+}
+
+test "both masks keep cleaned edges, cardinal taps and neutral returns" {
+    let g = facing_pair(false)
+    step_two(mut g, RIGHT | GUARD | 512, LEFT | GUARD)
+    assert g.p.previous == RIGHT | GUARD
+    assert g.p.pressed == g.p.previous && g.cpu.pressed == g.cpu.previous
+    assert g.p.tap == RIGHT && g.cpu.tap == RIGHT
+    step_two(mut g, RIGHT | GUARD, LEFT | GUARD)
+    assert g.p.pressed == 0 && g.cpu.released == 0
+    assert g.p.tap == 0 && g.cpu.tap == 0
+    step_two(mut g, 0, 0)
+    assert g.p.released == RIGHT | GUARD
+    assert g.cpu.released == LEFT | GUARD
+    assert g.p.relative == 0 && g.cpu.relative == 0
+    step_two(mut g, DOWN | RIGHT, DOWN | LEFT)
+    assert g.p.relative == DOWN | RIGHT
+    assert g.cpu.relative == g.p.relative && g.p.tap == 0 && g.cpu.tap == 0
+    step_two(mut g, RIGHT, LEFT)
+    assert g.p.tap == 0 && g.cpu.tap == 0
+    step_two(mut g, 0, 0)
+    step_two(mut g, DOWN, DOWN)
+    assert g.p.tap == DOWN && g.cpu.tap == DOWN
+    step_two(mut g, LEFT | RIGHT, UP | DOWN)
+    assert g.p.relative == 0 && g.cpu.relative == 0
+    assert g.cpu.y == 0 && g.cpu.crouch == 0
+}
+
+test "sample history rolls over at nine frozen ticks with absolute keys and facing" {
+    let g = facing_pair(false)
+    g.freeze = 10
+    for i in 1..11 {
+        let key = i.to_i32() | HP | HK
+        step_two(mut g, key, key)
+    }
+    assert g.p.history_0 == (10 | HP | HK)
+    assert g.cpu.history_1 == (32768 | 9 | HP | HK)
+    assert g.p.history_8 == (2 | HP | HK)
+    assert g.cpu.history_8 == (32768 | 2 | HP | HK)
+    assert g.frame == 1 && g.sim_tick == 11
+}
+
+test "six attack bits retain distinct held, pressed and released combinations" {
+    assert LP == 16 && LK == 32 && MP == 2048 && HP == 4096 && MK == 8192 && HK == 16384
+    let g = facing_pair(false)
+    g.freeze = 5
+    step_two(mut g, MP | MK, HP | HK)
+    assert g.p.pressed == (MP | MK) && g.cpu.pressed == (HP | HK)
+    assert g.p.throw_ttl == 0 && g.cpu.throw_ttl == 0
+    step_two(mut g, MP | HP | LK, LP | MK | HK)
+    assert g.p.pressed == (HP | LK) && g.p.released == MK
+    assert g.cpu.pressed == (LP | MK) && g.cpu.released == HP
+    assert g.p.throw_ttl == 0 && g.cpu.throw_ttl == 0
+    let all = LP | MP | HP | LK | MK | HK
+    step_two(mut g, all, all)
+    assert g.p.pressed == (LP | MK | HK) && g.cpu.pressed == (MP | HP | LK)
+    step_two(mut g, all, all)
+    assert g.p.pressed == 0 && g.cpu.pressed == 0 && g.p.released == 0 && g.cpu.released == 0
+    assert g.p.previous == all && g.cpu.previous == all
+    step_two(mut g, 0, 0)
+    assert g.p.released == all && g.cpu.released == all
+    assert g.p.history_1 == all && g.cpu.history_1 == (all | 32768)
+}
+
+test "each attack strength routes through the current normals and directional motions" {
+    for i in 0..3 {
+        let p = if i == 0 { LP } else if i == 1 { MP } else { HP }
+        let k = if i == 0 { LK } else if i == 1 { MK } else { HK }
+        let pair = facing_pair(false)
+        let normal = pair.clone()
+        step_two(mut normal, p, k)
+        assert normal.p.attack == JAB && normal.cpu.attack == KICK
+        step_two(mut normal, 0, 0)
+        assert normal.p.ttl == 0 && normal.cpu.ttl == 0
+        let low = pair.clone()
+        step_two(mut low, DOWN | k, DOWN | k)
+        assert low.p.attack == SWEEP && low.cpu.attack == SWEEP
+        let quarter = pair.clone()
+        step_two(mut quarter, DOWN, DOWN)
+        step_two(mut quarter, RIGHT | p, RIGHT | k)
+        assert quarter.p.attack == WAVE && quarter.cpu.attack == SPIN
+        let dragon = pair.clone()
+        step_two(mut dragon, RIGHT, LEFT)
+        step_two(mut dragon, DOWN, DOWN)
+        step_two(mut dragon, DOWN | RIGHT | p, DOWN | LEFT | p)
+        assert dragon.p.attack == RISE && dragon.cpu.attack == RISE
+        pair.p.meter = 100
+        pair.cpu.meter = 100
+        step_two(mut pair, DOWN, DOWN)
+        step_two(mut pair, RIGHT, LEFT)
+        step_two(mut pair, DOWN, DOWN)
+        step_two(mut pair, RIGHT | p, LEFT | p)
+        assert pair.p.attack == SUPER && pair.cpu.attack == SUPER
+    }
+}
+
+test "a strength release can finish a motion with a different strength still held" {
+    let g = facing_pair(false)
+    g.freeze = 5
+    step_two(mut g, LP | MP, LK | HK)
+    step_two(mut g, DOWN | LP | MP, DOWN | LK | HK)
+    step_two(mut g, RIGHT | LP, RIGHT | LK)
+    assert g.p.released == (MP | DOWN) && g.cpu.released == (HK | DOWN)
+    assert g.p.buffer == WAVE && g.cpu.buffer == SPIN
+    step_two(mut g, 0, 0)
+    assert g.p.released == (RIGHT | LP) && g.cpu.released == (RIGHT | LK)
+    assert g.p.buffer == WAVE && g.cpu.buffer == SPIN
+    let d = facing_pair(false)
+    d.freeze = 6
+    d.p.meter = 100
+    step_two(mut d, HP, MK)
+    step_two(mut d, DOWN | HP, DOWN | MK)
+    step_two(mut d, RIGHT | HP, RIGHT)
+    step_two(mut d, DOWN | HP, 0)
+    step_two(mut d, RIGHT, 0)
+    assert d.p.released == (HP | DOWN) && d.p.buffer == SUPER && d.cpu.buffer == SPIN
+}
+
+test "mirrored motion accepts D to F at 13 and F to P at 15, rejects 14 and 16" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        let a = if side == 0 { RIGHT } else { LEFT }
+        let b = if side == 0 { LEFT } else { RIGHT }
+        g.freeze = 29
+        repeat_input(mut g, DOWN, DOWN, 13)
+        let late = g.clone()
+        step_two(mut late, DOWN, DOWN)
+        step_two(mut late, a | PUNCH, b | PUNCH)
+        assert late.p.buffer == JAB && late.cpu.buffer == JAB
+        repeat_input(mut g, a, b, 15)
+        let missed = g.clone()
+        step_two(mut missed, a, b)
+        step_two(mut missed, a | PUNCH, b | PUNCH)
+        assert missed.p.attack == JAB && missed.cpu.attack == JAB
+        step_two(mut g, a | PUNCH, b | PUNCH)
+        assert g.p.buffer == WAVE && g.cpu.buffer == WAVE
+        step_two(mut g, a | PUNCH, b | PUNCH)
+        assert g.p.attack == WAVE && g.cpu.attack == WAVE
+        assert g.p.ttl == 0 && g.cpu.ttl == 0
+    }
+}
+
+test "throw presses overlap at offsets zero or one, never two, in either order after swapping" {
+    for side in 0..2 {
+        let a = if side == 0 { RIGHT } else { LEFT }
+        let b = if side == 0 { LEFT } else { RIGHT }
+        let g = facing_pair(side == 1)
+        g.freeze = 4
+        let together = g.clone()
+        step_two(mut together, THROW_KEYS, THROW_KEYS)
+        assert together.p.throw_ttl == 8 && together.cpu.throw_ttl == 8
+        assert together.p.throw_dir == 0 && together.cpu.throw_dir == 0
+        assert together.p.ttl == 0 && together.cpu.ttl == 0
+        step_two(mut g, PUNCH, FOOT)
+        let late = g.clone()
+        step_two(mut late, PUNCH, FOOT)
+        step_two(mut late, a | THROW_KEYS, b | THROW_KEYS)
+        assert late.p.throw_ttl == 0 && late.cpu.throw_ttl == 0
+        assert late.p.buffer == KICK && late.cpu.buffer == JAB
+        let released = g.clone()
+        step_two(mut released, FOOT, PUNCH)
+        assert released.p.throw_ttl == 0 && released.cpu.throw_ttl == 0
+        let back = g.clone()
+        step_two(mut back, b | THROW_KEYS, a | THROW_KEYS)
+        assert back.p.throw_dir == -1 && back.cpu.throw_dir == -1
+        step_two(mut g, a | THROW_KEYS, b | THROW_KEYS)
+        assert g.p.throw_dir == 1 && g.cpu.throw_dir == 1
+        repeat_input(mut g, THROW_KEYS, THROW_KEYS, 2)
+        assert g.p.throw_ttl == 8 && g.cpu.throw_ttl == 8
+        repeat_input(mut g, THROW_KEYS, THROW_KEYS, 7)
+        assert g.p.throw_ttl == 1 && g.cpu.throw_ttl == 1
+        assert g.p.attack == 0 && g.cpu.attack == 0
+        step_two(mut g, THROW_KEYS, THROW_KEYS)
+        assert g.p.throw_ttl == 0 && g.cpu.throw_ttl == 0
+        assert g.p.throw_dir == 0 && g.cpu.throw_dir == 0
+    }
+}
+
+test "a side change never generates physical edges or reinterprets an unfinished motion" {
+    let g = facing_pair(false)
+    step_two(mut g, DOWN, DOWN)
+    step_two(mut g, RIGHT, LEFT)
+    assert g.p.quarter == 16 && g.cpu.quarter == 16
+    g.p.x = 906
+    g.cpu.x = 374
+    step_two(mut g, RIGHT, LEFT)
+    assert g.p.dir == -1 && g.p.input_dir == 1
+    assert g.cpu.dir == 1 && g.cpu.input_dir == -1
+    step_two(mut g, RIGHT, LEFT)
+    assert g.p.relative == LEFT && g.cpu.relative == LEFT
+    assert g.p.pressed == 0 && g.cpu.released == 0
+    assert g.p.tap == 0 && g.cpu.tap == 0
+    assert g.p.quarter == 0 && g.cpu.quarter == 0
+    assert g.p.charge == 1 && g.cpu.charge == 1
+    step_two(mut g, PUNCH, PUNCH)
+    assert g.p.attack == JAB && g.cpu.attack == JAB
+}
+
+test "turn clears partition and chord lead-in but keeps queued commands" {
+    let g = facing_pair(false)
+    g.freeze = 44
+    repeat_input(mut g, LEFT, RIGHT, 42)
+    step_two(mut g, LEFT | PUNCH, RIGHT | FOOT)
+    assert g.p.charge == 42 && g.cpu.charge == 42
+    g.p.dir = -1
+    g.cpu.dir = 1
+    let held = g.clone()
+    step_two(mut held, LEFT | PUNCH, RIGHT | FOOT)
+    assert held.p.charge == 0 && held.cpu.charge == 0
+    assert held.p.charge_finish == 0 && held.cpu.charge_finish == 0
+    assert held.p.forward_time == 0 && held.cpu.forward_time == 0
+    assert held.p.buffer == JAB && held.cpu.buffer == KICK && held.p.ttl == 8
+    step_two(mut g, THROW_KEYS, THROW_KEYS)
+    assert g.p.throw_ttl == 0 && g.cpu.throw_ttl == 0
+}
+
+test "negative edges complete both specials and super exactly once" {
+    let g = facing_pair(false)
+    g.freeze = 8
+    g.p.meter = 100
+    step_two(mut g, PUNCH, FOOT)
+    step_two(mut g, DOWN | PUNCH, DOWN | FOOT)
+    step_two(mut g, RIGHT | PUNCH, RIGHT | FOOT)
+    let single = g.clone()
+    step_two(mut single, 0, 0)
+    assert single.p.buffer == WAVE && single.cpu.buffer == SPIN
+    step_two(mut g, DOWN | PUNCH, 0)
+    step_two(mut g, RIGHT, 0)
+    assert g.p.buffer == SUPER && g.cpu.buffer == SPIN
+    repeat_input(mut g, 0, 0, 4)
+    assert g.p.attack == SUPER && g.cpu.attack == SPIN
+    assert g.p.ttl == 0 && g.cpu.ttl == 0
+    let d = facing_pair(false)
+    step_two(mut d, DOWN, DOWN)
+    step_two(mut d, RIGHT | PUNCH, LEFT | PUNCH)
+    step_two(mut d, 0, 0)
+    assert d.p.attack == WAVE && d.cpu.attack == WAVE
+    assert d.p.ttl == 0 && d.cpu.ttl == 0
+}
+
+test "charge needs 42 back samples and discards partial charge on cumulative interruption 42" {
+    let g = facing_pair(false)
+    g.freeze = 100
+    repeat_input(mut g, DOWN | LEFT, DOWN | RIGHT, 20)
+    repeat_input(mut g, 0, 0, 20)
+    repeat_input(mut g, LEFT, RIGHT, 21)
+    let short = g.clone()
+    step_two(mut short, RIGHT | PUNCH, LEFT | PUNCH)
+    assert short.p.charge_edge == 0 && short.cpu.charge_edge == 0
+    assert short.p.charge == 41 && short.cpu.charge == 41
+    repeat_input(mut g, 0, 0, 21)
+    assert g.p.charge == 41 && g.cpu.charge_gap == 41
+    let interrupted = g.clone()
+    step_two(mut interrupted, 0, 0)
+    assert interrupted.p.charge == 0 && interrupted.cpu.charge == 0
+    step_two(mut interrupted, LEFT, RIGHT)
+    assert interrupted.p.charge == 1 && interrupted.cpu.charge == 1
+    step_two(mut g, LEFT, RIGHT)
+    assert g.p.charge == 42 && g.cpu.charge == 42
+    step_two(mut g, RIGHT | PUNCH, LEFT | PUNCH)
+    assert g.p.charge_edge == 1 && g.cpu.charge_edge == 1
+    step_two(mut g, RIGHT, LEFT)
+    assert g.p.charge_edge == 0 && g.cpu.charge_edge == 0
+}
+
+test "charge has separate ten-tick windows to reach forward and to press or release" {
+    let g = facing_pair(false)
+    g.freeze = 70
+    repeat_input(mut g, LEFT, RIGHT | PUNCH, 42)
+    repeat_input(mut g, 0, PUNCH, 9)
+    let late = g.clone()
+    step_two(mut late, 0, PUNCH)
+    step_two(mut late, RIGHT | PUNCH, LEFT)
+    assert late.p.charge_edge == 0 && late.cpu.charge_edge == 0
+    repeat_input(mut g, RIGHT, LEFT | PUNCH, 9)
+    assert g.p.charge_finish == 2 && g.cpu.charge_finish == 2
+    let expired = g.clone()
+    step_two(mut expired, RIGHT, LEFT | PUNCH)
+    step_two(mut expired, RIGHT | PUNCH, LEFT)
+    assert expired.p.charge_edge == 0 && expired.cpu.charge_edge == 0
+    step_two(mut g, RIGHT | PUNCH, LEFT)
+    assert g.p.charge_edge == 1 && g.cpu.charge_edge == -1
+    assert g.p.charge_finish == 0 && g.cpu.charge_finish == 0
+}
+
+test "frozen jump and staggered up-special defer all motion until the first action update" {
+    let g = facing_pair(false)
+    g.freeze = 2
+    step_two(mut g, RIGHT | UP, LEFT | UP)
+    step_two(mut g, 0, 0)
+    assert g.p.vx == 0 && g.p.vy == 0 && g.cpu.vx == 0 && g.cpu.vy == 0
+    step_two(mut g, 0, 0)
+    assert g.p.pre_jump == 3 && g.cpu.pre_jump == 3
+    repeat_input(mut g, 0, 0, 3)
+    assert g.p.y == 20 && g.p.vx == 8 && g.cpu.y == 20 && g.cpu.vx == -8
+    g.freeze = 3
+    repeat_input(mut g, UP | SPECIAL, UP | SPECIAL, 3)
+    assert g.p.y == 20 && g.p.vx == 8 && g.p.vy == 19
+    assert g.cpu.y == 20 && g.cpu.vx == -8 && g.cpu.vy == 19
+    assert g.p.ttl == 8 && g.cpu.ttl == 8
+    step_two(mut g, UP | SPECIAL, UP | SPECIAL)
+    assert g.p.attack == RISE && g.cpu.attack == RISE
+    assert g.p.y == 0 && g.cpu.y == 0 && g.p.vy == 0 && g.cpu.vy == 0
+    assert g.p.jump_pending == 0 && g.cpu.jump_pending == 0
+}
+
+test "only the newest accepted jump, attack or throw survives a frozen command change" {
+    let g = drill(0)
+    step_two(mut g, BURST, 0)
+    assert g.freeze == 12
+    let reverse = g.clone()
+    step_two(mut g, 0, SPECIAL)
+    step_two(mut g, 0, UP)
+    repeat_input(mut g, 0, 0, 11)
+    assert g.cpu.y == 0 && g.cpu.pre_jump == 3
+    assert g.cpu.attack == 0 && g.cpu.ttl == 0 && g.cpu.buffer == 0
+    step_two(mut reverse, 0, UP)
+    step_two(mut reverse, 0, SPECIAL)
+    repeat_input(mut reverse, 0, 0, 11)
+    assert reverse.cpu.y == 0 && reverse.cpu.vy == 0
+    assert reverse.cpu.attack == WAVE && reverse.cpu.age == 1
+
+    let pair = facing_pair(false)
+    pair.freeze = 2
+    step_two(mut pair, RIGHT | THROW_KEYS, UP)
+    step_two(mut pair, UP, LEFT | THROW_KEYS)
+    assert pair.p.throw_ttl == 0 && pair.p.throw_dir == 0 && pair.p.jump_pending == UP
+    assert pair.cpu.throw_ttl == 8 && pair.cpu.throw_dir == 1 && pair.cpu.jump_pending == 0
+    step_two(mut pair, 0, 0)
+    assert pair.p.pre_jump == 3 && pair.p.y == 0 && pair.cpu.y == 0 && pair.cpu.attack == 0
+}
+
+test "queued attacks start through action update eight, expire before nine and never repeat held" {
+    let g = facing_pair(false)
+    g.freeze = 12
+    g.p.stun = 8
+    g.cpu.stun = 9
+    repeat_input(mut g, PUNCH, FOOT, 12)
+    assert g.p.ttl == 8 && g.cpu.ttl == 8
+    repeat_input(mut g, PUNCH, FOOT, 7)
+    assert g.p.ttl == 1 && g.cpu.ttl == 1
+    step_two(mut g, PUNCH, FOOT)
+    assert g.p.attack == JAB && g.cpu.ttl == 0
+    step_two(mut g, PUNCH, FOOT)
+    assert g.cpu.attack == 0 && g.cpu.stun == 0
+    repeat_input(mut g, PUNCH, FOOT, 26)
+    assert g.p.attack == 0 && g.cpu.attack == 0
+}
+
+test "an interrupted sample cannot complete a motion on an artificial release" {
+    let g = facing_pair(false)
+    g.freeze = 4
+    step_two(mut g, PUNCH, PUNCH)
+    step_two(mut g, DOWN | PUNCH, DOWN | PUNCH)
+    step_two(mut g, RIGHT | PUNCH, LEFT | PUNCH)
+    let live = g.clone()
+    step_two(mut live, 0, 0)
+    assert live.p.buffer == WAVE && live.cpu.buffer == WAVE
+    step_two(mut g, RESYNC_INPUT, RESYNC_INPUT)
+    assert g.p.previous == 0 && g.cpu.previous == 0
+    assert g.p.released == (RIGHT | PUNCH) && g.cpu.released == (LEFT | PUNCH)
+    assert g.p.quarter == 0 && g.cpu.quarter == 0
+    // The earlier jab stays queued, but no new special was requested.
+    assert g.p.buffer == JAB && g.cpu.buffer == JAB
+}
+
+test "back guards high and down-back guards sweeps in either slot and facing" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        g.p.x = if side == 0 { 546 } else { 734 }
+        g.cpu.x = if side == 0 { 734 } else { 546 }
+        let back1 = if side == 0 { LEFT } else { RIGHT }
+        let back2 = if side == 0 { RIGHT } else { LEFT }
+        let high = g.clone()
+        repeat_input(mut high, back1, FOOT, 9)
+        assert high.p.guard == 1 && high.p.crouch == 0 && high.p.hp == 1000
+        assert high.p.stun > 0 && high.cpu.contact == 1
+        let mid = g.clone()
+        repeat_input(mut mid, FOOT, back2, 9)
+        assert mid.cpu.guard == 1 && mid.cpu.crouch == 0 && mid.cpu.hp == 1000
+        assert mid.cpu.stun > 0 && mid.p.contact == 1
+        let low = g.clone()
+        repeat_input(mut low, DOWN | back1, DOWN | FOOT, 10)
+        assert low.p.crouch == 1 && low.p.hp == 1000 && low.event == 2
+        let other = g.clone()
+        repeat_input(mut other, DOWN | FOOT, DOWN | back2, 10)
+        assert other.cpu.crouch == 1 && other.cpu.hp == 1000 && other.event == 2
+        let exposed = g.clone()
+        repeat_input(mut exposed, back1, DOWN | FOOT, 10)
+        assert exposed.p.hp == 905 && exposed.event == 1
+        repeat_input(mut g, DOWN | FOOT, DOWN, 10)
+        assert g.cpu.hp == 882 && g.event == 1
+    }
+}
+
+test "each spin impact checks current back even while blockstun lasts" {
+    let g = opening(1)
+    g.phase = 1
+    repeat_input(mut g, RIGHT, LEFT, 26)
+    step_two(mut g, DOWN, RIGHT)
+    step_two(mut g, LEFT | LK, RIGHT)
+    repeat_input(mut g, 0, RIGHT, 9)
+    assert g.event == 2 && g.cpu.in_blockstun == 1 && g.cpu.hp == 994
+    let held_back = g.clone()
+    repeat_input(mut held_back, 0, RIGHT, 10)
+    assert held_back.event == 2 && held_back.cpu.hp == 988
+    let released = g.clone()
+    repeat_input(mut released, 0, 0, 9)
+    assert released.cpu.in_blockstun == 1 && released.cpu.guard == 0
+    let restored = released.clone()
+    step_two(mut restored, 0, DOWN | RIGHT)
+    assert restored.event == 2 && restored.cpu.crouch == 1 && restored.cpu.hp == 988
+    step_two(mut released, 0, 0)
+    assert released.event == 3 && released.cpu.in_blockstun == 0
+    assert released.cpu.hp < 988 && released.p.combo == 1
+    repeat_input(mut g, 0, LEFT | RIGHT, 10)
+    assert g == released
+    repeat_input(mut g, 0, RIGHT, 7)
+    assert g.cpu.stun > 0 && g.cpu.guard == 0
+}

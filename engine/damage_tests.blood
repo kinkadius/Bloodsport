@@ -1,0 +1,168 @@
+namespace bloodsport
+
+// Synthetic boundaries complement the recorded bs_step2 trials. Run each
+// action in both seats, preserving the same spacing and facing.
+priv fn incoming_wave() -> Match {
+    let g = throw_pair(false)
+    g.p.shot = WAVE
+    g.p.sx = g.cpu.x
+    g.p.charges = 1
+    move g
+}
+
+test "chip can end a round but a parry spends no health or stun" {
+    let g = incoming_wave()
+    g.cpu.hp = 4
+    let parry = g.clone()
+    movement_step(mut parry, 0, LEFT)
+    assert parry.cpu.hp == 4 && parry.cpu.last_damage == 0 && parry.cpu.last_stun == 0
+    assert parry.p.result == 8 && parry.phase == 1
+    movement_step(mut g, 0, RIGHT)
+    assert g.cpu.hp == 0 && g.cpu.last_damage == 4 && g.cpu.last_stun == 0
+    assert g.p.result == 2 && g.p.combo == 0 && g.phase == 2 && g.winner == 1
+}
+
+test "authored zero overrides chip and stun defaults and large loss stops at health" {
+    let g = throw_pair(false)
+    g.cpu.crouch = 1
+    sample_damage(mut g.cpu)
+    let m = RecordData { damage: std.i32.MAX, chip: true, chip_damage: 0, stun_damage: 0 }
+    chip_hit(mut g.cpu, m)
+    assert g.cpu.hp == 1000
+    damage_hit(mut g.p, mut g.cpu, m, false)
+    assert g.cpu.hp == 0 && g.p.damage == 1000 && g.cpu.last_damage == 1000
+    assert g.cpu.stun_gauge == 0 && g.cpu.last_stun == 0
+}
+
+test "stun drains in hitstun but never in actor stop or flash" {
+    let g = throw_pair(false)
+    g.cpu.stun_gauge = 2
+    g.cpu.stun = 30
+    g.cpu.stop = 5
+    g.freeze = 8
+    movement_frames(mut g, 0, 0, 13)
+    assert g.cpu.stun_clock == 0 && g.cpu.stun == 30
+    movement_frames(mut g, 0, 0, 21)
+    assert g.cpu.stun_clock == 21 && g.cpu.stun_gauge == 2
+    movement_step(mut g, 0, 0)
+    assert g.cpu.stun == 8 && g.cpu.stun_gauge == 1 && g.cpu.stun_clock == 0
+}
+
+test "threshold blocks throws on the first wake and final hitstun updates, and disables tech" {
+    for floor in 0..2 {
+        let g = throw_pair(false)
+        g.cpu.stun_gauge = 64
+        g.cpu.dizzy_pending = 90
+        if floor == 1 {
+            g.cpu.knockdown = FLOORED
+            g.cpu.floor_age = NORMAL_RISE
+        } else {
+            g.cpu.stun = 1
+        }
+        movement_step(mut g, 0, THROW_KEYS)
+        assert g.cpu.dizzy == 90 && g.cpu.throw_phase == 0 && g.cpu.throw_ttl == 0
+        movement_step(mut g, THROW_KEYS, RIGHT)
+        assert g.cpu.guard == 0
+        movement_step(mut g, 0, THROW_KEYS)
+        assert g.cpu.throw_phase == 0 && g.cpu.dizzy < 90
+        movement_step(mut g, 0, 0)
+        assert g.cpu.throw_phase == THROW_CAUGHT && g.cpu.tech_allowed == 0
+        movement_step(mut g, 0, THROW_KEYS)
+        movement_frames(mut g, 0, 0, 5)
+        assert g.event == 12 && g.cpu.dizzy == 0 && g.cpu.dizzy_pending == 0
+        assert g.cpu.stun_gauge == 13 && g.cpu.hp == 890 && g.cpu.juggle == 2
+    }
+}
+
+test "dizzy landing denies quick stand and the escape counts fresh edges only" {
+    let g = throw_pair(false)
+    g.cpu.stun_gauge = 60
+    movement_step(mut g, THROW_KEYS, 0)
+    movement_frames(mut g, 0, 0, 8)
+    assert g.cpu.stun_gauge == 64 && g.cpu.last_stun == 4 && g.cpu.dizzy_pending == 120
+    assert g.cpu.quick == 0
+    movement_frames(mut g, 0, 0, 16)
+    movement_step(mut g, 0, DOWN)
+    assert g.cpu.floor_age == 1 && g.cpu.quick == 0 && g.cpu.juggle == 0
+    movement_frames(mut g, 0, 0, NORMAL_RISE)
+    assert g.cpu.dizzy == 120 && g.cpu.dizzy_pending == 0
+    let keys = RIGHT | DOWN | MK | HK
+    movement_step(mut g, 0, keys)
+    assert g.cpu.dizzy == 115 && g.cpu.guard == 0 && g.cpu.attack == 0
+    movement_step(mut g, 0, keys)
+    assert g.cpu.dizzy == 114
+    movement_frames(mut g, 0, 0, 114)
+    assert g.cpu.dizzy == 0 && g.cpu.stun_gauge == 0
+}
+
+test "falling pursuit accepts cost five, or six only during immediate reel" {
+    for trial in 0..3 {
+        let g = incoming_wave()
+        g.cpu.knockdown = FALLING
+        g.cpu.y = 80
+        g.cpu.vy = -1
+        g.cpu.juggle = if trial == 0 { 5 } else { 6 }
+        g.cpu.reel = if trial == 2 { 2 } else { 1 }
+        g.p.combo = 2
+        movement_step(mut g, 0, 0)
+        if trial == 1 {
+            assert g.p.shot_candidate == 0 && g.cpu.hp == 1000 && g.cpu.reel == 0
+        } else {
+            assert g.p.combo == 3 && g.cpu.hp == 914 && g.cpu.reel == REEL_UPDATES
+            assert g.cpu.juggle == (if trial == 0 { 7 } else { 8 })
+        }
+    }
+}
+
+test "ordinary shot and strike both miss an air reset, and touchdown restores defense" {
+    let g = incoming_wave()
+    g.p.attack = KICK
+    g.p.age = 8
+    g.cpu.air_reset = 1
+    g.cpu.juggle = 1
+    g.cpu.y = 80
+    g.cpu.vy = -1
+    movement_step(mut g, 0, 0)
+    assert g.cpu.hp == 1000 && g.p.shot_candidate == 0 && g.p.melee_candidate == 0
+    g.cpu.air_reset = 0
+    g.cpu.stun = 3
+    g.cpu.reel = 3
+    g.cpu.y = 1
+    let guard = g.clone()
+    movement_step(mut guard, 0, RIGHT)
+    assert guard.p.result == 2 && guard.cpu.y == 0 && guard.cpu.juggle == 0
+    movement_step(mut g, 0, LEFT | LP)
+    assert g.p.result == 8 && g.cpu.y == 0 && g.cpu.attack == 0 && g.cpu.juggle == 0
+}
+
+test "pursuit touchdown samples down-back against a sweep in both facings" {
+    for side in 0..2 {
+        let g = throw_pair(side == 1)
+        g.practice = 3
+        movement_step(mut g, DOWN | LK, 0)
+        movement_frames(mut g, 0, 0, 8)
+        g.cpu.y = 1
+        g.cpu.vy = -1
+        g.cpu.stun = 3
+        g.cpu.reel = 3
+        g.cpu.juggle = 2
+        let back = if g.cpu.dir < 0 { RIGHT } else { LEFT }
+        let standing = g.clone()
+        movement_step(mut standing, 0, back)
+        assert standing.p.result == 1 && standing.cpu.hp == 905 && standing.cpu.pre_crouch == 0
+        movement_step(mut g, 0, back | DOWN)
+        assert g.p.result == 2 && g.cpu.hp == 1000 && g.cpu.pre_crouch == 1
+        assert g.cpu.y == 0 && g.cpu.juggle == 0 && g.cpu.in_blockstun == 1
+    }
+}
+
+test "Jin and Rei keep a crouching hurtbox during sweep startup" {
+    for id in 0..2 {
+        let g = opening(0)
+        pair_start(mut g, id.to_i32(), 1, 4, 145)
+        step_two(mut g, DOWN | LK, LP)
+        repeat_input(mut g, 0, 0, 3)
+        assert g.p.pre_crouch == 1 && g.p.pre_height == 145
+        assert g.cpu.result == 0 && g.p.hp == 1000
+    }
+}

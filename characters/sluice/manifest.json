@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "sluice",
+  "playable": true,
+  "artStatus": "candidate",
+  "spacing": 150,
+  "trial": "↓ + MK → ↓ ↘ → + LP",
+  "drillAgainst": "wick",
+  "slot": 2
+}

@@ -1,0 +1,169 @@
+namespace bloodsport
+
+// Fixed prototype timings in action updates. In each countdown 1 marks
+// the last committed frame, 0 the first free frame. Freeze ticks spend none.
+priv const PRE_JUMP: i32 = 3
+priv const DASH_GUARD: i32 = 2
+priv const WALL_LEFT: i32 = 108
+priv const WALL_RIGHT: i32 = 1172
+priv const PUSH_WIDTH: i32 = 129
+priv const PUSH_HEIGHT: i32 = 155
+
+// Input is sampled before advancing timers. Accept a movement command
+// that will be legal on the very next action update.
+priv fn ready_to_move(f: Fighter) -> bool {
+    if !throw_ready_next(f) || f.dizzy_pending > 0 || f.dizzy > 0 { return false }
+    f.y == 0 && f.vy == 0 && f.stun <= 1 && f.pre_jump == 0 &&
+        f.dash <= 1 && f.landing <= 1 && (f.attack == 0 || attack_ends_next(f))
+}
+
+priv fn throw_eligible(f: Fighter) -> bool {
+    if protected_from_throw(f) { return false }
+    if f.y != 0 || f.vy != 0 || f.pre_jump != 0 || f.stun != 0 { return false }
+    hittable(f) != 0
+}
+
+// An impact cancels the commitment, never a knockback velocity or a
+// previously recognized attack. The impact resolver owns those changes.
+priv fn interrupt_movement(mut f: Fighter) {
+    f.dash = 0
+    f.dash_dir = 0
+    f.dash_tap = 0
+    f.dash_pending = 0
+    f.down_tap = 0
+    f.jump_pending = 0
+    f.pre_jump = 0
+    f.jump_kind = 0
+    f.jump_dir = 0
+    f.air_attack = 0
+    f.landing = 0
+}
+
+priv fn advance_movement(mut f: Fighter) {
+    f.landing = remaining(f.landing)
+    f.dash = remaining(f.dash)
+    if f.dash == 0 { f.dash_dir = 0 }
+    if f.pre_jump > 0 {
+        f.pre_jump -= 1
+        if f.pre_jump == 0 {
+            f.vy = if f.jump_kind == 2 { 22 } else { 20 }
+            f.vx = f.jump_dir * (if f.jump_kind == 2 { 10 } else { 8 })
+        }
+    } else if f.jump_pending != 0 {
+        f.pre_jump = PRE_JUMP
+        f.jump_dir = horizontal(f.jump_pending)
+        f.jump_kind = if held(f.jump_pending, LONG_JUMP) { 2 } else { 1 }
+        f.jump_pending = 0
+    } else if f.dash_pending != 0 {
+        f.dash_dir = f.dash_pending
+        f.dash_pending = 0
+        f.dash = record_dash_ticks(f.book, f.dash_dir != f.dir)
+    }
+}
+
+priv fn move_grounded(mut f: Fighter, frame: i32) {
+    let keys = f.previous
+    let dx = horizontal(keys)
+    if f.dash > 0 {
+        let forward = f.dash_dir == f.dir
+        let speed = record_dash_speed(f.book, !forward)
+        f.x += f.dash_dir * speed
+        f.pose = 1
+        if f.dash <= DASH_GUARD && held(keys, DOWN) {
+            f.crouch = 1
+            f.pose = 2
+        }
+    } else if f.pre_jump > 0 || f.landing > 1 {
+        f.pose = 2
+    } else if held(keys, DOWN) {
+        f.crouch = 1
+        f.pose = 2
+    } else if f.landing == 1 {
+        f.pose = 2
+    } else if held(keys, GUARD) {
+        f.pose = 3
+    } else if dx != 0 {
+        f.walk += 1
+        let back = dx * f.dir < 0
+        let speed = record_walk(f.book, back)
+        f.x += dx * speed
+        f.pose = (f.walk / 8) % 2
+    } else {
+        f.pose = if (frame + f.id * 22) % 68 >= 51 { 1 } else { 0 }
+    }
+}
+
+priv fn move_airborne(mut f: Fighter) {
+    if f.stun == 0 { f.x += f.vx }
+    f.y += f.vy
+    f.vy -= 1
+    if f.y > 0 { return }
+    f.y = 0
+    f.vx = 0
+    f.vy = 0
+    if f.reel > 0 || f.air_reset != 0 || f.juggle > 0 {
+        end_pursuit(mut f)
+        f.stun = 0
+        // Defend on touchdown before the first free ground action.
+        // Knockdowns keep their separate floor and wakeup timings.
+        if f.knockdown == 0 {
+            f.crouch = if held(f.previous, DOWN) { 1 } else { 0 }
+            if f.crouch != 0 { f.pose = 2 }
+        }
+    }
+    // Uppercuts and knockback follow their own recovery rules. A jumping
+    // normal ends on touchdown, even if it had active frames remaining.
+    if f.jump_kind != 0 {
+        f.landing = if f.air_attack != 0 { 3 } else { 1 }
+        f.jump_kind = 0
+        f.jump_dir = 0
+        f.air_attack = 0
+        end_attack(mut f)
+        move_grounded(mut f, 0)
+    }
+}
+
+// Re-evaluate every impact with the current side, including in blockstun.
+// Back is allowed on empty touchdown and in the last two dash frames.
+priv fn guard_at_contact(mut f: Fighter, facing: i32) {
+    f.guard = 0
+    if f.attack != 0 || f.y != 0 || f.vy != 0 { return }
+    if f.pre_jump != 0 || f.dash > DASH_GUARD || f.landing > 1 { return }
+    if throw_locked(f) || f.dizzy_pending > 0 || f.dizzy > 0 { return }
+    // An ordinary normal or special may be guarded on the last restricted
+    // hitstun update. The attack class is checked at strike resolution.
+    if f.stun > 1 && f.in_blockstun == 0 { return }
+    if horizontal(f.previous) * facing < 0 || held(f.previous, GUARD) { f.guard = 1 }
+    if (f.stun == 1 && f.guard == 1) || f.in_blockstun != 0 || (f.stopped != 0 && f.stun == 0) {
+        f.crouch = if held(f.previous, DOWN) { 1 } else { 0 }
+    }
+}
+
+priv fn turn(mut f: Fighter, side: i32) {
+    f.side = side
+    if f.attack == 0 && f.stun == 0 && f.dash == 0 && !throw_locked(f) && f.stopped == 0 { f.dir = side }
+    guard_at_contact(mut f, side)
+}
+
+// Split penetration around the midpoint, giving the odd pixel to the
+// lower fighter ID. Mirror matches carry a stable tie-break per actor
+// through slot swaps and facing flips. Clamp the pair as a single unit
+// so reversing slots cannot move a cornered opponent through the wall.
+priv fn separate(mut left: Fighter, mut right: Fighter) {
+    let width: i32 = if left.book == roster_book(-1) && right.book == roster_book(-1) { 112 } else { PUSH_WIDTH }
+    let overlap = width - (right.x - left.x)
+    if overlap <= 0 || std.i32.abs(left.y - right.y) >= PUSH_HEIGHT { return }
+    let extra: i32 = if left.id < right.id || (left.id == right.id && left.push_order < right.push_order) { 1 } else { 0 }
+    left.x = std.num.clamp(left.x - (overlap + extra) / 2, WALL_LEFT, WALL_RIGHT - width)
+    right.x = left.x + width
+}
+
+priv fn space(mut a: Fighter, mut b: Fighter) {
+    // Equal centers retain the last physical order, including when an
+    // active attack has locked one fighter's command facing.
+    let last = if a.side != 0 { a.side } else { a.dir }
+    let side: i32 = if a.x < b.x { 1 } else if a.x > b.x { -1 } else { last }
+    if side == 1 { separate(mut a, mut b) } else { separate(mut b, mut a) }
+    turn(mut a, side)
+    turn(mut b, -side)
+}

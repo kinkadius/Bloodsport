@@ -1,0 +1,46 @@
+namespace bloodsport
+
+test "two connected jabs publish both actors in contact order, then an empty batch" {
+    let g = drill(0)
+    pair_start(mut g, 0, 0, 4, 150)
+    let start = g.clone()
+    for _ in 0..2 {
+        step_two(mut g, LP, LP)
+        repeat_input(mut g, 0, 0, 4)
+        assert g.sim_tick == 5 && g.event_count == 2
+        assert g.event_0 % 128 == 33 && g.event_1 % 128 == 65
+        assert (g.event_0 / 128) % 2048 != (g.event_1 / 128) % 2048
+        step_two(mut g, 0, 0)
+        assert g.event_count == 0 && g.event_0 == 0 && g.event_1 == 0
+        g = start.clone()
+    }
+}
+
+test "both super activations publish on the same tick with no repeats through flash" {
+    let g = drill(0)
+    g.cpu.meter = 100
+    step_two(mut g, BURST, BURST)
+    assert g.event_count == 2 && g.event_0 == 37 && g.event_1 == 69
+    while g.freeze > 0 {
+        step_two(mut g, 0, 0)
+        assert g.event_count == 0
+    }
+}
+
+test "end of round follows the final hit, match result follows the break" {
+    let g = drill(0)
+    g.practice = 0
+    g.p.wins = 1
+    g.cpu.hp = 1
+    step_two(mut g, LP, 0)
+    repeat_input(mut g, 0, 0, 4)
+    assert g.phase == 2 && g.event_count == 2
+    assert g.event_0 % 128 == 33 && g.event_1 == 39
+    repeat_input(mut g, 0, 0, 119)
+    assert g.event_count == 0
+    let last = g.clone()
+    step_two(mut g, 0, 0)
+    assert g.phase == 3 && g.event_count == 1 && g.event_0 == 46
+    step_two(mut last, 0, 0)
+    assert last == g
+}

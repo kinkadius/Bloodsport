@@ -1,0 +1,1282 @@
+[
+  {
+    "clip": "break",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "sluice.heel_brake",
+        "display": 7,
+        "action": 7,
+        "local": 7,
+        "age": null,
+        "distance": 150,
+        "after": 170,
+        "stop": 9,
+        "ownerStop": 9,
+        "targetStop": 9,
+        "result": "hit",
+        "strike": [
+          623,
+          9,
+          183,
+          38
+        ],
+        "body": [
+          675,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          715,
+          28
+        ]
+      },
+      {
+        "move": "sluice.spillway",
+        "display": 28,
+        "action": 19,
+        "local": 12,
+        "age": 2,
+        "distance": 170,
+        "after": 250,
+        "stop": 6,
+        "ownerStop": 0,
+        "targetStop": 6,
+        "result": "hit",
+        "strike": [
+          653,
+          57,
+          48,
+          79
+        ],
+        "body": [
+          695,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          698,
+          96.5
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "break",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "sluice.heel_brake",
+        "display": 7,
+        "action": 7,
+        "local": 7,
+        "age": null,
+        "distance": 150,
+        "after": 170,
+        "stop": 9,
+        "ownerStop": 9,
+        "targetStop": 9,
+        "result": "hit",
+        "strike": [
+          474,
+          9,
+          183,
+          38
+        ],
+        "body": [
+          525,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          565,
+          28
+        ]
+      },
+      {
+        "move": "sluice.spillway",
+        "display": 28,
+        "action": 19,
+        "local": 12,
+        "age": 2,
+        "distance": 170,
+        "after": 250,
+        "stop": 6,
+        "ownerStop": 0,
+        "targetStop": 6,
+        "result": "hit",
+        "strike": [
+          579,
+          57,
+          48,
+          79
+        ],
+        "body": [
+          505,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          582,
+          96.5
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "rush",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.matchstep",
+        "display": 10,
+        "action": 10,
+        "local": 10,
+        "age": null,
+        "distance": 138,
+        "after": 150,
+        "stop": 6,
+        "ownerStop": 6,
+        "targetStop": 6,
+        "result": "hit",
+        "strike": [
+          667,
+          55,
+          85,
+          56
+        ],
+        "body": [
+          720,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          736,
+          83
+        ]
+      },
+      {
+        "move": "wick.jab",
+        "display": 34,
+        "action": 28,
+        "local": 3,
+        "age": null,
+        "distance": 150,
+        "after": 158,
+        "stop": 4,
+        "ownerStop": 4,
+        "targetStop": 4,
+        "result": "hit",
+        "strike": [
+          680,
+          108,
+          79,
+          34
+        ],
+        "body": [
+          732,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          745.5,
+          125
+        ]
+      },
+      {
+        "move": "wick.rising_knee",
+        "display": 43,
+        "action": 33,
+        "local": 5,
+        "age": null,
+        "distance": 158,
+        "after": 232,
+        "stop": 7,
+        "ownerStop": 7,
+        "targetStop": 7,
+        "result": "hit",
+        "strike": [
+          652,
+          98,
+          117,
+          242
+        ],
+        "body": [
+          740,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          754.5,
+          219
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "rush",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.matchstep",
+        "display": 10,
+        "action": 10,
+        "local": 10,
+        "age": null,
+        "distance": 138,
+        "after": 150,
+        "stop": 6,
+        "ownerStop": 6,
+        "targetStop": 6,
+        "result": "hit",
+        "strike": [
+          528,
+          55,
+          85,
+          56
+        ],
+        "body": [
+          480,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          544,
+          83
+        ]
+      },
+      {
+        "move": "wick.jab",
+        "display": 34,
+        "action": 28,
+        "local": 3,
+        "age": null,
+        "distance": 150,
+        "after": 158,
+        "stop": 4,
+        "ownerStop": 4,
+        "targetStop": 4,
+        "result": "hit",
+        "strike": [
+          521,
+          108,
+          79,
+          34
+        ],
+        "body": [
+          468,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          534.5,
+          125
+        ]
+      },
+      {
+        "move": "wick.rising_knee",
+        "display": 43,
+        "action": 33,
+        "local": 5,
+        "age": null,
+        "distance": 158,
+        "after": 232,
+        "stop": 7,
+        "ownerStop": 7,
+        "targetStop": 7,
+        "result": "hit",
+        "strike": [
+          511,
+          98,
+          117,
+          242
+        ],
+        "body": [
+          460,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          525.5,
+          219
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "lowguard",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "sluice.heel_brake",
+        "display": 7,
+        "action": 7,
+        "local": 7,
+        "age": null,
+        "distance": 150,
+        "after": 170,
+        "stop": 9,
+        "ownerStop": 9,
+        "targetStop": 9,
+        "result": "guard",
+        "strike": [
+          623,
+          9,
+          183,
+          38
+        ],
+        "body": [
+          675,
+          0,
+          80,
+          145
+        ],
+        "point": [
+          715,
+          28
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "lowguard",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "sluice.heel_brake",
+        "display": 7,
+        "action": 7,
+        "local": 7,
+        "age": null,
+        "distance": 150,
+        "after": 170,
+        "stop": 9,
+        "ownerStop": 9,
+        "targetStop": 9,
+        "result": "guard",
+        "strike": [
+          474,
+          9,
+          183,
+          38
+        ],
+        "body": [
+          525,
+          0,
+          80,
+          145
+        ],
+        "point": [
+          565,
+          28
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "lowparry",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "sluice.heel_brake",
+        "display": 7,
+        "action": 7,
+        "local": 7,
+        "age": null,
+        "distance": 150,
+        "after": 150,
+        "stop": 19,
+        "ownerStop": 19,
+        "targetStop": 16,
+        "result": "parry",
+        "strike": [
+          623,
+          9,
+          183,
+          38
+        ],
+        "body": [
+          675,
+          0,
+          80,
+          145
+        ],
+        "point": [
+          715,
+          28
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "lowparry",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "sluice.heel_brake",
+        "display": 7,
+        "action": 7,
+        "local": 7,
+        "age": null,
+        "distance": 150,
+        "after": 150,
+        "stop": 19,
+        "ownerStop": 19,
+        "targetStop": 16,
+        "result": "parry",
+        "strike": [
+          474,
+          9,
+          183,
+          38
+        ],
+        "body": [
+          525,
+          0,
+          80,
+          145
+        ],
+        "point": [
+          565,
+          28
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "highguard",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.matchstep",
+        "display": 10,
+        "action": 10,
+        "local": 10,
+        "age": null,
+        "distance": 138,
+        "after": 150,
+        "stop": 6,
+        "ownerStop": 6,
+        "targetStop": 6,
+        "result": "guard",
+        "strike": [
+          667,
+          55,
+          85,
+          56
+        ],
+        "body": [
+          720,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          736,
+          83
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "highguard",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.matchstep",
+        "display": 10,
+        "action": 10,
+        "local": 10,
+        "age": null,
+        "distance": 138,
+        "after": 150,
+        "stop": 6,
+        "ownerStop": 6,
+        "targetStop": 6,
+        "result": "guard",
+        "strike": [
+          528,
+          55,
+          85,
+          56
+        ],
+        "body": [
+          480,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          544,
+          83
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "highparry",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.matchstep",
+        "display": 10,
+        "action": 10,
+        "local": 10,
+        "age": null,
+        "distance": 138,
+        "after": 138,
+        "stop": 16,
+        "ownerStop": 16,
+        "targetStop": 16,
+        "result": "parry",
+        "strike": [
+          667,
+          55,
+          85,
+          56
+        ],
+        "body": [
+          720,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          736,
+          83
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "highparry",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.matchstep",
+        "display": 10,
+        "action": 10,
+        "local": 10,
+        "age": null,
+        "distance": 138,
+        "after": 138,
+        "stop": 16,
+        "ownerStop": 16,
+        "targetStop": 16,
+        "result": "parry",
+        "strike": [
+          528,
+          55,
+          85,
+          56
+        ],
+        "body": [
+          480,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          544,
+          83
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "heelmiss",
+    "facing": 1,
+    "contacts": []
+  },
+  {
+    "clip": "heelmiss",
+    "facing": -1,
+    "contacts": []
+  },
+  {
+    "clip": "toe",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.ankle_tap",
+        "display": 5,
+        "action": 5,
+        "local": 5,
+        "age": null,
+        "distance": 180,
+        "after": 190,
+        "stop": 4,
+        "ownerStop": 4,
+        "targetStop": 4,
+        "result": "hit",
+        "strike": [
+          612,
+          9,
+          107,
+          27
+        ],
+        "body": [
+          690,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          704.5,
+          22.5
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "toe",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.ankle_tap",
+        "display": 5,
+        "action": 5,
+        "local": 5,
+        "age": null,
+        "distance": 180,
+        "after": 190,
+        "stop": 4,
+        "ownerStop": 4,
+        "targetStop": 4,
+        "result": "hit",
+        "strike": [
+          561,
+          9,
+          107,
+          27
+        ],
+        "body": [
+          510,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          575.5,
+          22.5
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "chop",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.heel_drop",
+        "display": 16,
+        "action": 16,
+        "local": 16,
+        "age": null,
+        "distance": 180,
+        "after": 200,
+        "stop": 5,
+        "ownerStop": 5,
+        "targetStop": 5,
+        "result": "guard",
+        "strike": [
+          600,
+          112,
+          105,
+          86
+        ],
+        "body": [
+          690,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          697.5,
+          155
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "chop",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.heel_drop",
+        "display": 16,
+        "action": 16,
+        "local": 16,
+        "age": null,
+        "distance": 180,
+        "after": 200,
+        "stop": 5,
+        "ownerStop": 5,
+        "targetStop": 5,
+        "result": "guard",
+        "strike": [
+          575,
+          112,
+          105,
+          86
+        ],
+        "body": [
+          510,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          582.5,
+          155
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "lock",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "sluice.lock_turn",
+        "display": 3,
+        "action": 3,
+        "local": 3,
+        "age": null,
+        "distance": 150,
+        "after": 150,
+        "stop": 0,
+        "ownerStop": 0,
+        "targetStop": 0,
+        "result": "catch",
+        "strike": [
+          605,
+          72,
+          82,
+          67
+        ],
+        "body": [
+          675,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          681,
+          105.5
+        ]
+      },
+      {
+        "move": "sluice.lock_turn",
+        "display": 9,
+        "action": 9,
+        "local": 9,
+        "age": null,
+        "distance": 150,
+        "after": 260,
+        "stop": 5,
+        "ownerStop": 5,
+        "targetStop": 5,
+        "result": "throw",
+        "strike": null,
+        "body": [
+          675,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          715,
+          120
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "lock",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "sluice.lock_turn",
+        "display": 3,
+        "action": 3,
+        "local": 3,
+        "age": null,
+        "distance": 150,
+        "after": 150,
+        "stop": 0,
+        "ownerStop": 0,
+        "targetStop": 0,
+        "result": "catch",
+        "strike": [
+          593,
+          72,
+          82,
+          67
+        ],
+        "body": [
+          525,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          599,
+          105.5
+        ]
+      },
+      {
+        "move": "sluice.lock_turn",
+        "display": 9,
+        "action": 9,
+        "local": 9,
+        "age": null,
+        "distance": 150,
+        "after": 260,
+        "stop": 5,
+        "ownerStop": 5,
+        "targetStop": 5,
+        "result": "throw",
+        "strike": null,
+        "body": [
+          525,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          565,
+          120
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "trip",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.throw",
+        "display": 3,
+        "action": 3,
+        "local": 3,
+        "age": null,
+        "distance": 150,
+        "after": 150,
+        "stop": 0,
+        "ownerStop": 0,
+        "targetStop": 0,
+        "result": "catch",
+        "strike": [
+          617,
+          72,
+          64,
+          56
+        ],
+        "body": [
+          675,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          678,
+          100
+        ]
+      },
+      {
+        "move": "wick.throw",
+        "display": 9,
+        "action": 9,
+        "local": 9,
+        "age": null,
+        "distance": 150,
+        "after": 212,
+        "stop": 6,
+        "ownerStop": 6,
+        "targetStop": 6,
+        "result": "throw",
+        "strike": null,
+        "body": [
+          675,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          715,
+          120
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "trip",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.throw",
+        "display": 3,
+        "action": 3,
+        "local": 3,
+        "age": null,
+        "distance": 150,
+        "after": 150,
+        "stop": 0,
+        "ownerStop": 0,
+        "targetStop": 0,
+        "result": "catch",
+        "strike": [
+          599,
+          72,
+          64,
+          56
+        ],
+        "body": [
+          525,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          602,
+          100
+        ]
+      },
+      {
+        "move": "wick.throw",
+        "display": 9,
+        "action": 9,
+        "local": 9,
+        "age": null,
+        "distance": 150,
+        "after": 212,
+        "stop": 6,
+        "ownerStop": 6,
+        "targetStop": 6,
+        "result": "throw",
+        "strike": null,
+        "body": [
+          525,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          565,
+          120
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "entry",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "sluice.stop_palm",
+        "display": 4,
+        "action": 4,
+        "local": 4,
+        "age": null,
+        "distance": 185,
+        "after": 213,
+        "stop": 5,
+        "ownerStop": 5,
+        "targetStop": 5,
+        "result": "hit",
+        "strike": [
+          600,
+          90,
+          109,
+          50
+        ],
+        "body": [
+          693,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          701,
+          115
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "entry",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "sluice.stop_palm",
+        "display": 4,
+        "action": 4,
+        "local": 4,
+        "age": null,
+        "distance": 185,
+        "after": 213,
+        "stop": 5,
+        "ownerStop": 5,
+        "targetStop": 5,
+        "result": "hit",
+        "strike": [
+          571,
+          90,
+          109,
+          50
+        ],
+        "body": [
+          507,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          579,
+          115
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "gate",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "sluice.gate_lift",
+        "display": 6,
+        "action": 6,
+        "local": 6,
+        "age": null,
+        "distance": 165,
+        "after": 203,
+        "stop": 8,
+        "ownerStop": 8,
+        "targetStop": 8,
+        "result": "hit",
+        "strike": [
+          670,
+          152,
+          46,
+          179
+        ],
+        "body": [
+          683,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          699.5,
+          228
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "gate",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "sluice.gate_lift",
+        "display": 6,
+        "action": 6,
+        "local": 6,
+        "age": null,
+        "distance": 165,
+        "after": 203,
+        "stop": 8,
+        "ownerStop": 8,
+        "targetStop": 8,
+        "result": "hit",
+        "strike": [
+          564,
+          152,
+          46,
+          179
+        ],
+        "body": [
+          517,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          580.5,
+          228
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "spark",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.spark",
+        "display": 26,
+        "action": 26,
+        "local": 26,
+        "age": 13,
+        "distance": 280,
+        "after": 296,
+        "stop": 4,
+        "ownerStop": 0,
+        "targetStop": 4,
+        "result": "hit",
+        "strike": [
+          713,
+          97,
+          37,
+          39
+        ],
+        "body": [
+          740,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          745,
+          116.5
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "spark",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.spark",
+        "display": 26,
+        "action": 26,
+        "local": 26,
+        "age": 13,
+        "distance": 280,
+        "after": 296,
+        "stop": 4,
+        "ownerStop": 0,
+        "targetStop": 4,
+        "result": "hit",
+        "strike": [
+          530,
+          97,
+          37,
+          39
+        ],
+        "body": [
+          460,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          535,
+          116.5
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "hand",
+    "facing": 1,
+    "contacts": [
+      {
+        "move": "wick.jab",
+        "display": 3,
+        "action": 3,
+        "local": 3,
+        "age": null,
+        "distance": 160,
+        "after": 168,
+        "stop": 4,
+        "ownerStop": 4,
+        "targetStop": 4,
+        "result": "guard",
+        "strike": [
+          618,
+          108,
+          79,
+          34
+        ],
+        "body": [
+          680,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          688.5,
+          125
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "hand",
+    "facing": -1,
+    "contacts": [
+      {
+        "move": "wick.jab",
+        "display": 3,
+        "action": 3,
+        "local": 3,
+        "age": null,
+        "distance": 160,
+        "after": 168,
+        "stop": 4,
+        "ownerStop": 4,
+        "targetStop": 4,
+        "result": "guard",
+        "strike": [
+          583,
+          108,
+          79,
+          34
+        ],
+        "body": [
+          520,
+          0,
+          80,
+          240
+        ],
+        "point": [
+          591.5,
+          125
+        ]
+      }
+    ]
+  },
+  {
+    "clip": "stride",
+    "facing": 1,
+    "contacts": []
+  },
+  {
+    "clip": "stride",
+    "facing": -1,
+    "contacts": []
+  },
+  {
+    "clip": "steps",
+    "facing": 1,
+    "contacts": []
+  },
+  {
+    "clip": "steps",
+    "facing": -1,
+    "contacts": []
+  }
+]

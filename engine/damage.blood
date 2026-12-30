@@ -1,0 +1,146 @@
+namespace bloodsport
+
+// Linear 14, 17 and 19. These are Bloodsport tuning hypotheses. Stun
+// points and the dizzy countdown are independent of hit/blockstun.
+priv const STUN_DRAIN: i32 = 22
+priv const REEL_UPDATES: i32 = 7
+priv const JUGGLE_LIMIT: i32 = 6
+priv const STANDING: i32 = 1
+priv const CROUCHING: i32 = 2
+priv const AIRBORNE: i32 = 3
+
+priv fn contact_posture(f: Fighter) -> i32 {
+    if f.y > 0 || f.vy != 0 { AIRBORNE } else if f.crouch != 0 { CROUCHING } else { STANDING }
+}
+
+// The last impact is retained on the defender through stop. A blocked
+// hit or parry records its own loss, including zero. Never count overkill.
+priv fn sample_damage(mut f: Fighter) {
+    f.last_posture = contact_posture(f)
+    f.last_damage = 0
+    f.last_stun = 0
+}
+
+priv fn chip_hit(mut f: Fighter, m: RecordData) {
+    let chip = if m.chip_damage >= 0 { m.chip_damage } else if m.chip { m.damage / 10 } else { 0 }
+    f.last_damage = std.num.min(chip, f.hp)
+    f.hp -= f.last_damage
+}
+
+// Use the low end of each reported duration range, with no random roll.
+// A further hit before grounded dizzy changes the final attack category.
+priv fn dizzy_duration(m: RecordData, thrown: bool) -> i32 {
+    if m.is_super || thrown { 120 } else if m.motion { 150 } else { 90 }
+}
+
+priv fn clear_dizzy(mut f: Fighter) {
+    f.stun_clock = 0
+    f.stun_gauge = 0
+    f.dizzy_pending = 0
+    f.dizzy = 0
+}
+
+priv fn damage_hit(mut a: Fighter, mut b: Fighter, m: RecordData, thrown: bool) {
+    // Air recovery presents a fresh defensive choice even if the next
+    // super connects. A falling knockdown stays a combo until the floor.
+    let chain = !thrown && b.air_reset == 0 && (b.knockdown == FALLING ||
+        (b.stun > 0 && b.in_blockstun == 0))
+    if !chain {
+        a.combo = 0
+        a.damage = 0
+    }
+    let scale = if m.scale { std.num.max(48, 100 - a.combo * 10) } else { 100 }
+    let overhead_guard = b.guard != 0 && (m.guard == 1 || (a.y > 0 && m.airborne))
+    let bonus = b.last_posture == CROUCHING && !thrown && !overhead_guard
+    let posture: i64 = if bonus { 125 } else { 100 }
+    let loss = m.damage.to_i64() * posture * scale.to_i64() / 10000
+    b.last_damage = std.num.min(b.hp.to_i64(), loss).to_i32()
+    b.hp -= b.last_damage
+    a.combo += 1
+    a.damage += b.last_damage
+    a.display = 65
+
+    if b.dizzy > 0 { clear_dizzy(mut b) }
+    let points = if m.stun_damage >= 0 { m.stun_damage } else { std.num.max(1, m.damage / 8) }
+    b.last_stun = std.num.min(b.stun_limit - b.stun_gauge, points)
+    b.stun_gauge += b.last_stun
+    if b.stun_gauge == b.stun_limit {
+        b.dizzy_pending = dizzy_duration(m, thrown)
+        b.stun_clock = 0
+    }
+}
+
+// Check individual candidates before arbitration. Immediate reel allows
+// a fast continuation even above the limit. During an escapable reset
+// only Super Arts are designated to pursue and the defender may parry.
+priv fn pursuit_allowed(b: Fighter, m: RecordData) -> bool {
+    b.air_reset == 0 || (m.is_super && b.juggle < JUGGLE_LIMIT)
+}
+
+priv fn air_impact(mut f: Fighter, m: RecordData, jumping: bool, thrown: bool) {
+    let cost = if m.juggle_cost >= 0 { m.juggle_cost } else if jumping { 3 }
+        else if m.is_super { 1 } else if m.motion || thrown { 2 } else { 1 }
+    f.juggle += std.num.min(cost, std.i32.MAX - f.juggle)
+    f.reel = REEL_UPDATES
+    f.air_reset = 0
+}
+
+priv fn end_pursuit(mut f: Fighter) {
+    f.juggle = 0
+    f.reel = 0
+    f.air_reset = 0
+}
+
+priv fn damage_clock(mut f: Fighter) {
+    if f.reel > 0 {
+        f.reel -= 1
+        if f.reel == 0 && f.knockdown == 0 && f.y > 0 { f.air_reset = 1 }
+    }
+    // Drain can span several impacts, even in hitstun. Stop and flash
+    // never enter this function. Once threshold is crossed, hold it.
+    if f.stun_gauge > 0 && f.dizzy_pending == 0 && f.dizzy == 0 {
+        f.stun_clock += 1
+        if f.stun_clock == STUN_DRAIN {
+            f.stun_clock = 0
+            f.stun_gauge -= 1
+        }
+    }
+}
+
+// Hypothesis: one extra update per new directional component or new
+// attack button. A diagonal or two kicks count twice. Holding adds none.
+priv fn escape_bonus(keys: i32) -> i32 {
+    let fresh = keys & (LEFT | RIGHT | UP | DOWN | PUNCHES | KICKS)
+    let count: i32 = 0
+    while fresh > 0 {
+        fresh = fresh & (fresh - 1)
+        count += 1
+    }
+    count
+}
+
+// Called after throw and floor recovery. No quick stand or mash-out
+// during the threshold hit, its follow-ups or their flight.
+priv fn dizzy_update(mut f: Fighter) -> bool {
+    if f.dizzy == 0 {
+        if f.dizzy_pending == 0 || f.stun > 1 || f.y > 0 || f.vy != 0 { return false }
+        f.dizzy = f.dizzy_pending
+        f.dizzy_pending = 0
+        f.stun = 0
+        f.protection = 0
+        f.vx = 0
+        f.crouch = 0
+        f.guard = 0
+        f.pose = 11
+        interrupt_movement(mut f)
+    } else {
+        f.dizzy = std.num.max(0, f.dizzy - 1 - escape_bonus(f.pressed))
+    }
+    clear_parry(mut f)
+    clear_pending(mut f)
+    clear_motion(mut f)
+    clear_charge(mut f)
+    if f.dizzy > 0 { return true }
+    clear_dizzy(mut f)
+    false
+}

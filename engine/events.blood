@@ -1,0 +1,51 @@
+namespace bloodsport
+
+// Each consumed pair publishes a fresh, ordered batch. Its identity is the
+// input tick (sim_tick - 1), actor (0 shared, 1 P1, 2 P2), and slot index.
+// The low five bits hold the kind. g.event is the contact inspector's
+// summary and cannot express e.g. two different outcomes on a trade.
+// At most two actor starts, two releases, one clash, two impacts, one
+// round end. A throw or quick stand replaces that actor's attack start.
+// A match result is emitted on its own intermission tick.
+priv fn clear_events(mut g: Match) {
+    g.event = 0
+    g.event_count = 0
+    g.event_0 = 0
+    g.event_1 = 0
+    g.event_2 = 0
+    g.event_3 = 0
+    g.event_4 = 0
+    g.event_5 = 0
+    g.event_6 = 0
+    g.event_7 = 0
+}
+
+priv fn emit_event(mut g: Match, actor: i32, kind: i32) {
+    let item = actor * 32 + kind
+    // Preserve each sampled contact even when the second side also connects.
+    // Bits 7..17 and 18..28 carry X and Y offset by 256 world units.
+    if kind <= 4 || kind == 8 || kind == 9 || (kind >= 10 && kind <= 12) || kind == 15 {
+        let x = std.num.clamp(g.spark_x + 256, 0, 2047)
+        let y = std.num.clamp(g.spark_y + 256, 0, 2047)
+        item += x * 128 + y * 262144
+    }
+    match g.event_count {
+        0 => { g.event_0 = item },
+        1 => { g.event_1 = item },
+        2 => { g.event_2 = item },
+        3 => { g.event_3 = item },
+        4 => { g.event_4 = item },
+        5 => { g.event_5 = item },
+        6 => { g.event_6 = item },
+        _ => { g.event_7 = item },
+    }
+    g.event_count += 1
+}
+
+priv fn starts_super(f: Fighter) -> bool {
+    f.age == 1 && f.stopped == 0 && record_data(f.record).is_super
+}
+
+priv fn releases_shot(f: Fighter) -> bool {
+    f.shot != 0 && f.shot_ticks == 0 && f.shot_stopped == 0
+}

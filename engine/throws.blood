@@ -1,0 +1,320 @@
+namespace bloodsport
+
+// MON-197. Count the first unfrozen action as F1. The one active
+// update is F3. A miss recovers on F4..24 inclusive (Linear 16).
+priv const THROW_TRY: i32 = 1
+priv const THROW_HOLD: i32 = 2
+priv const THROW_CAUGHT: i32 = 3
+priv const THROW_RELEASE: i32 = 4
+priv const THROW_TECH: i32 = 5
+priv const THROW_LAST_TECH: i32 = 8
+priv const TECH_TOTAL: i32 = 12
+
+// Linear 17 and 43. Prototype timings pending measurement. F0 is the
+// first floor update (floor_age 1). A fresh down at F−2..F+2 qualifies.
+// The first free update W1 is F+14 or F+30, independent of flight time.
+priv const FALLING: i32 = 1
+priv const FLOORED: i32 = 2
+priv const QUICK_ALLOWED: i32 = 1
+priv const QUICK_TAKEN: i32 = 2
+priv const QUICK_RISE: i32 = 14
+priv const NORMAL_RISE: i32 = 30
+
+priv fn catch_frame(f: Fighter) -> i32 {
+    let id = record_throw(f.book)
+    record_data(id).first + 1
+}
+
+priv fn throw_length(f: Fighter) -> i32 {
+    let id = record_throw(f.book)
+    record_duration(id)
+}
+
+priv fn throw_locked(f: Fighter) -> bool {
+    f.throw_phase != 0 || f.knockdown != 0
+}
+
+// Movement and parry inputs are sampled before the action update.
+priv fn throw_ready_next(f: Fighter) -> bool {
+    if f.knockdown != 0 {
+        let duration = if f.quick == QUICK_TAKEN { QUICK_RISE } else { NORMAL_RISE }
+        return f.knockdown == FLOORED && f.floor_age >= duration
+    }
+    // Only the initiating move controls a paired hold. The victim may
+    // have a shorter throw of their own, or no throw at all.
+    if f.throw_phase == THROW_CAUGHT || f.throw_phase == THROW_HOLD { return false }
+    if f.throw_phase == THROW_TECH { return f.throw_age >= TECH_TOTAL }
+    f.throw_phase == 0 || f.throw_age >= throw_length(f)
+}
+
+// Paired animation and floor recovery suppress both strikes and grabs.
+// Throw startup, missed recovery and airborne knockdown can be struck.
+priv fn throw_invulnerable(f: Fighter) -> bool {
+    f.throw_phase == THROW_HOLD || f.throw_phase == THROW_CAUGHT ||
+        f.throw_phase == THROW_TECH || f.knockdown == FLOORED
+}
+
+priv fn protected_from_throw(f: Fighter) -> bool {
+    f.protection > 0 || f.knockdown != 0 || throw_invulnerable(f)
+}
+
+priv fn throw_input(mut f: Fighter) {
+    // The same fresh light chord is an escape after capture. Before
+    // capture, down+LP+LK starts a light punch instead of a sweep.
+    if f.throw_phase == THROW_CAUGHT || f.throw_phase == THROW_HOLD {
+        clear_pending(mut f)
+    }
+    if f.quick == QUICK_ALLOWED && f.quick_lock == 0 && held(f.pressed, DOWN) {
+        // Retain an early edge through two more action updates. A miss
+        // locks out the next seven. Holding down never refreshes either.
+        f.quick_tap = 3
+        f.quick_lock = 8
+    }
+}
+
+priv fn interrupt_throw(mut f: Fighter) {
+    f.throw_phase = 0
+    f.throw_age = 0
+    f.throw_side = 0
+    f.tech_allowed = 0
+    f.throw_ttl = 0
+    f.throw_dir = 0
+}
+
+// Called after the hit or throw has supplied launch velocities. Keep
+// airborne stun available for pursuit. Floor contact ends hitstun.
+priv fn knock_down(mut f: Fighter, quick: bool) {
+    interrupt_throw(mut f)
+    interrupt_movement(mut f)
+    clear_pending(mut f)
+    clear_parry(mut f)
+    f.knockdown = FALLING
+    f.floor_age = 0
+    f.quick = if quick && f.dizzy_pending == 0 { QUICK_ALLOWED } else { 0 }
+    f.quick_tap = 0
+    f.quick_lock = 0
+    f.wake = 0
+    f.protection = 0
+    f.guard = 0
+    f.crouch = 0
+    f.pose = 11
+}
+
+priv fn advance_knockdown(mut f: Fighter) {
+    f.quick_lock = remaining(f.quick_lock)
+    if f.knockdown == FALLING {
+        f.stun = remaining(f.stun)
+        if f.stun > 0 { f.x += f.vx }
+        move_airborne(mut f)
+        if f.y == 0 {
+            f.stun = 0
+            f.knockdown = FLOORED
+        }
+    }
+    if f.knockdown == FLOORED {
+        f.floor_age += 1
+        if f.quick == QUICK_ALLOWED && f.quick_tap > 0 && f.floor_age <= 3 {
+            f.quick = QUICK_TAKEN
+            f.quick_lock = 0
+            meter_gain(mut f, 3)
+        } else if f.quick == QUICK_TAKEN {
+            f.quick_tap = 0
+        }
+        if f.quick == QUICK_TAKEN && f.floor_age <= 8 {
+            f.x -= f.side * 7
+        }
+        f.pose = 2
+    }
+    if f.quick != QUICK_TAKEN { f.quick_tap = remaining(f.quick_tap) }
+}
+
+priv fn start_throw(mut f: Fighter) {
+    if f.stun == 1 {
+        f.stun = 0
+        f.in_blockstun = 0
+        f.protection = 6
+    }
+    end_attack(mut f)
+    interrupt_movement(mut f)
+    clear_parry(mut f)
+    f.throw_phase = THROW_TRY
+    f.throw_age = 1
+    f.throw_side = if f.throw_dir == -1 { -f.dir } else { f.dir }
+    f.crouch = 0
+    f.guard = 0
+    f.vx = 0
+    f.pose = 1
+}
+
+// Return true when this action replaces ordinary attack and movement.
+// Shared hitstop and actor stop spend no action updates. Command expiry
+// still runs on a locked action so only recent buffers survive to W1.
+priv fn throw_advance(mut f: Fighter) -> bool {
+    f.wake = 0
+    f.protection = remaining(f.protection)
+    if throw_locked(f) && throw_ready_next(f) {
+        if f.knockdown != 0 {
+            f.knockdown = 0
+            f.floor_age = 0
+            f.quick = 0
+            f.quick_tap = 0
+            f.quick_lock = 0
+            f.protection = 6
+            f.wake = 1
+        } else {
+            f.throw_phase = 0
+            f.throw_age = 0
+            f.throw_side = 0
+        }
+    }
+    if f.knockdown != 0 {
+        advance_knockdown(mut f)
+    } else if f.throw_phase != 0 {
+        f.throw_age += 1
+        if f.throw_phase == THROW_TRY {
+            f.pose = if f.throw_age >= catch_frame(f) && f.throw_age <= 8 { 4 } else { 1 }
+        } else if f.throw_phase == THROW_TECH && f.throw_age <= 5 {
+            f.x -= f.side * 6
+        }
+    } else if f.throw_ttl > 0 && ready_to_move(f) && !held(f.previous, UP | DOWN) {
+        start_throw(mut f)
+    } else {
+        return false
+    }
+    f.ttl = remaining(f.ttl)
+    f.throw_ttl = remaining(f.throw_ttl)
+    if f.throw_ttl == 0 { f.throw_dir = 0 }
+    f.x = std.num.clamp(f.x, WALL_LEFT, WALL_RIGHT)
+    true
+}
+
+priv fn grab_connects(a: Fighter, b: Fighter) -> bool {
+    if a.stopped != 0 || a.throw_phase != THROW_TRY || a.throw_age != catch_frame(a) { return false }
+    let id = record_throw(a.book)
+    if id == 0 || !throw_eligible(b) { return false }
+    record_overlap(a, b, record_shape(id, a.throw_age - 1))
+}
+
+priv fn tech_recoil(mut f: Fighter) {
+    clear_pending(mut f)
+    clear_parry(mut f)
+    f.throw_phase = THROW_TECH
+    f.throw_age = 1
+    f.throw_side = 0
+    f.tech_allowed = 0
+    f.pose = 3
+}
+
+priv fn catch_throw(mut a: Fighter, mut b: Fighter) -> i32 {
+    // Linear 16. F1/F2 counterthrows tech. An F3 standing start falls
+    // into the reported same-update hole. Earlier crouch jabs and live
+    // parry attempts forfeit the post-catch escape. Snapshot before reset.
+    if b.throw_phase == THROW_TRY && b.throw_age >= 2 && b.throw_age <= catch_frame(b) {
+        tech_recoil(mut a)
+        tech_recoil(mut b)
+        return 11
+    }
+    let eligible = b.dizzy == 0 && b.attack == 0 && b.throw_phase == 0 && b.dash <= DASH_GUARD &&
+        b.landing <= 1 && !pending_parry(b)
+    interrupt_movement(mut b)
+    end_attack(mut b)
+    clear_parry(mut b)
+    clear_pending(mut b)
+    clear_pending(mut a)
+    a.throw_phase = THROW_HOLD
+    b.throw_phase = THROW_CAUGHT
+    b.throw_age = a.throw_age
+    b.throw_side = a.throw_side
+    b.tech_allowed = if eligible { 1 } else { 0 }
+    b.stop = 0
+    b.parry_stop = 0
+    b.crouch = 0
+    b.guard = 0
+    b.vx = 0
+    b.pose = 11
+    10
+}
+
+priv fn release_throw(mut a: Fighter, mut b: Fighter) {
+    // Back tosses exchange the two occupied positions, including at a wall.
+    if a.throw_side != a.side {
+        let x = a.x
+        a.x = b.x
+        b.x = x
+        a.side = a.throw_side
+        b.side = -a.side
+        a.dir = a.side
+        b.dir = b.side
+    }
+    a.throw_phase = THROW_RELEASE
+    a.pose = 1
+    let id = record_throw(a.book)
+    let m = record_data(id)
+    sample_damage(mut b)
+    damage_hit(mut a, mut b, m, true)
+    air_impact(mut b, m, false, true)
+    meter_gain(mut a, m.gain_hit)
+    b.trail_delay = 23
+    meter_gain(mut b, m.defender_meter)
+    a.stop = m.hitstop
+    b.stop = m.hitstop
+    b.x = std.num.clamp(b.x + a.throw_side * m.push, WALL_LEFT, WALL_RIGHT)
+    b.vx = a.throw_side * m.launch_x
+    b.vy = m.launch_y
+    knock_down(mut b, true)
+}
+
+priv fn held_throw(mut a: Fighter, mut b: Fighter) -> i32 {
+    if a.stopped != 0 || b.stopped != 0 { return 0 }
+    if a.throw_age > THROW_LAST_TECH {
+        release_throw(mut a, mut b)
+        return 12
+    }
+    if b.tech_allowed == 1 && b.tech == 1 {
+        tech_recoil(mut a)
+        tech_recoil(mut b)
+        return 11
+    }
+    0
+}
+
+priv fn resolve_throws(mut g: Match) {
+    if g.p.stopped == 0 && g.p.quick == QUICK_TAKEN && g.p.quick_tap > 0 {
+        g.event = 13
+        emit_event(mut g, 1, 13)
+    }
+    if g.cpu.stopped == 0 && g.cpu.quick == QUICK_TAKEN && g.cpu.quick_tap > 0 {
+        g.event = 13
+        emit_event(mut g, 2, 13)
+    }
+    let event: i32 = 0
+    let actor: i32 = 1
+    if g.p.throw_phase == THROW_HOLD {
+        event = held_throw(mut g.p, mut g.cpu)
+    } else if g.cpu.throw_phase == THROW_HOLD {
+        actor = 2
+        event = held_throw(mut g.cpu, mut g.p)
+    } else {
+        // Sample both before interrupting either. Two valid catches
+        // always escape, so the seat order cannot choose a winner.
+        if grab_connects(g.p, g.cpu) { g.p.throw_candidate = 1 }
+        if grab_connects(g.cpu, g.p) { g.cpu.throw_candidate = 1 }
+        if g.p.throw_candidate == 1 {
+            event = catch_throw(mut g.p, mut g.cpu)
+        } else if g.cpu.throw_candidate == 1 {
+            actor = 2
+            event = catch_throw(mut g.cpu, mut g.p)
+        }
+    }
+    if event != 0 {
+        if event == 11 {
+            actor = if g.p.throw_candidate == 1 && g.cpu.throw_candidate == 1 { 0 } else { 3 - actor }
+        }
+        g.event = event
+        g.resolution = 5
+        g.spark_x = (g.p.x + g.cpu.x) / 2
+        g.spark_y = 155
+        emit_event(mut g, actor, event)
+        g.spark = if event == 10 { 4 } else { 8 }
+    }
+}

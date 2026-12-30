@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "wick",
+  "playable": true,
+  "artStatus": "candidate",
+  "spacing": 240,
+  "trial": "↓ ↘ → + MK · LP · → ↓ ↘ + LK",
+  "drillAgainst": "sluice",
+  "slot": 3
+}

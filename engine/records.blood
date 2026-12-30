@@ -1,0 +1,332 @@
+namespace bloodsport
+
+// The generated book is immutable. Only the flat Fighter fields have to
+// travel in a snapshot. IDs are 1-based within the combined source books.
+// Authored action codes occupy 1..7. Other actions use the record index plus 8.
+priv const RECORD_BASE: i32 = 8
+
+priv struct RecordData {
+    book: i32 = 0
+    duration: i32 = 0
+    first: i32 = 0
+    last: i32 = 0
+    pose: i32 = 0
+    strength: i32 = 0
+    family: i32 = 0
+    crouch: bool = false
+    motion: bool = false
+    neutral: bool = false
+    near: i32 = 0
+    far: i32 = -1
+    guard: i32 = 0
+    parry: i32 = 0
+    knockdown: bool = false
+    damage: i32 = 0
+    hitstun: i32 = 0
+    blockstun: i32 = 0
+    hitstop: i32 = 0
+    push: i32 = 0
+    cost: i32 = 0
+    gain_hit: i32 = 0
+    gain_guard: i32 = 0
+    gain_parry: i32 = 0
+    gain_whiff: i32 = 0
+    speed: i32 = 0
+    lifetime: i32 = 0
+    clash_width: i32 = 0
+    clash_y: i32 = -1
+    buffer: i32 = 1
+    code: i32 = 0
+    airborne: bool = false
+    is_super: bool = false
+    art: i32 = 0
+    stocks: i32 = 0
+    scale: bool = false
+    chip: bool = false
+    push_x: i32 = 0
+    guard_x: i32 = 0
+    launch_x: i32 = 0
+    launch_y: i32 = 13
+    guard_stop: i32 = -1
+    defender_meter: i32 = 0
+    parry_meter: i32 = 0
+    stun_damage: i32 = -1
+    juggle_cost: i32 = -1
+    chip_damage: i32 = -1
+    event: i32 = 1
+    impact_y: i32 = -1
+    crouch_y: i32 = -1
+    air_y: i32 = -1
+    variant_range: i32 = 0
+    near_width: i32 = 0
+    far_width: i32 = 0
+    impulse: i32 = 0
+    invincible: i32 = 0
+    hits: i32 = 1
+    interval: i32 = 0
+    windup_step: i32 = 0
+}
+
+@derive(Copy)
+priv struct RecordBox {
+    x: i32 = 0
+    y: i32 = 0
+    width: i32 = 0
+    height: i32 = 0
+    run: i32 = 0
+}
+
+priv fn record_duration(id: i32) -> i32 { record_data(id).duration }
+priv fn record_low(id: i32) -> bool { record_data(id).guard == 2 }
+
+priv fn record_chord(f: Fighter, prior: i32, keys: i32) -> bool {
+    (f.previous & keys) == keys && held(f.pressed, keys) && ((f.pressed | prior) & keys) == keys
+}
+
+// Recognize actions without consulting contact state. Command lifetime
+// counts action updates only, so hitstop cannot consume a confirmation.
+priv fn record_input(mut f: Fighter, prior_press: i32) {
+    let dash = read_movement(mut f)
+    let chord = record_chord(f, prior_press, THROW_KEYS) && !held(f.previous, UP)
+    f.tech = if chord { 1 } else { 0 }
+    let grounded = f.y == 0 && f.vy == 0
+    if chord && grounded && !held(f.previous, DOWN) && record_throw(f.book) != 0 {
+        clear_pending(mut f)
+        f.throw_dir = horizontal(f.relative)
+        f.throw_ttl = BUFFER_FRAMES
+        clear_motion(mut f)
+        return
+    }
+    let tech = if chord && grounded && held(f.previous, DOWN) { record_crouch_tech(f.book) } else { 0 }
+    let id = if tech != 0 { tech } else { record_command(f, prior_press) }
+    let m = record_data(id)
+    // A command buffered on the contact tick can use that contact's
+    // credit. Payment waits for the first legal action update.
+    if id == 0 || (f.record == 0 && f.meter < m.cost) {
+        // Releasing an unaffordable EX must not start the basic special.
+        if id != 0 { clear_motion(mut f) }
+        queue_movement(mut f, dash)
+        return
+    }
+    clear_pending(mut f)
+    f.pending_record = id
+    f.buffer = if m.code != 0 { m.code } else { id }
+    f.buffer_strength = if tech != 0 { 1 } else { normal_strength(m, f.pressed) }
+    f.ttl = m.buffer
+    // The down of a low starter may also begin a quarter circle.
+    let down = f.down_time
+    clear_motion(mut f)
+    if m.crouch { f.down_time = down }
+    if m.is_super { clear_charge(mut f) }
+    if !throw_locked(f) && m.impulse > 0 && held(f.pressed, SPECIAL) && f.attack == 0 && f.stun == 0 &&
+        (f.pre_jump > 0 || f.vy >= (if f.jump_kind == 2 { 18 } else { 16 })) {
+        f.jump_pending = SPECIAL
+    }
+}
+
+priv fn record_clear(mut f: Fighter) {
+    f.record = 0
+    f.run = 0
+    f.outcome = 0
+    f.legal = 0
+    f.crouch = 0
+}
+
+priv fn record_available(f: Fighter, m: RecordData, distance: i32) -> bool {
+    m.book == f.book && (!m.is_super || f.art == m.art) &&
+        f.meter >= m.cost && (m.speed == 0 || f.shot == 0) &&
+        distance >= m.near && (m.far < 0 || distance < m.far) &&
+        ((f.y == 0 && f.vy == 0) || (m.airborne && f.jump_kind != 0))
+}
+
+// The cancel references an authored run, not the number of repeat hits
+// inside it. A released projectile can confirm only its original action.
+priv fn record_target(f: Fighter, distance: i32, requested: i32) -> i32 {
+    if f.record == 0 || f.outcome == 0 { return 0 }
+    let m = record_data(f.record)
+    let run: i32 = if m.hits > 1 || m.speed > 0 { 1 } else { f.next_hit }
+    // Zero requests the first available route in declaration order. Check
+    // availability per candidate so a live projectile cannot hide a kick.
+    record_route(f, distance, run, requested)
+}
+
+// Query all authored records, including uncoded EX and alternate arts.
+@export("bs_cancel")
+pub fn can_cancel(mut f: Fighter, target: i32) -> i32 {
+    if target <= 0 || f.stun > 0 || throw_locked(f) { return 0 }
+    if record_target(f, f.pre_distance, target) == target { 1 } else { 0 }
+}
+
+priv fn record_begin(mut f: Fighter, distance: i32) {
+    if f.ttl == 0 || f.pre_jump != 0 || f.dash != 0 || f.landing != 0 { return }
+    let id = f.pending_record
+    let m = record_data(id)
+    if !record_available(f, m, distance) { return }
+    if f.record != 0 {
+        if record_target(f, distance, id) != id { return }
+    } else if !m.neutral { return }
+    end_attack(mut f)
+    f.record = id
+    f.attack = if m.code != 0 { m.code } else { RECORD_BASE + id }
+    f.strength = if m.strength != 0 { m.strength } else { f.buffer_strength }
+    f.next_hit = 0
+    f.crouch = if m.crouch || (m.crouch_y >= 0 && f.y == 0 && held(f.previous, DOWN)) { 1 } else { 0 }
+    if m.variant_range > 0 { f.proximity = if distance < m.variant_range { 1 } else { 2 } }
+    if f.jump_kind != 0 { f.air_attack = 1 }
+    f.meter -= m.cost
+    f.ttl = 0
+}
+
+priv fn record_advance(mut f: Fighter, distance: i32) {
+    if f.record != 0 && attack_ends_next(f) {
+        let old = record_data(f.record)
+        if old.speed == 0 && f.next_hit == 0 {
+            meter_gain(mut f, old.gain_whiff)
+        }
+        end_attack(mut f)
+    }
+    advance_movement(mut f)
+    record_begin(mut f, distance)
+    if f.record == 0 {
+        if f.y > 0 || f.vy > 0 { f.pose = 8 } else { move_grounded(mut f, f.action_ticks) }
+        return
+    }
+
+    let tick = f.age
+    f.age += 1
+    let m = record_data(f.record)
+    let box = record_shape(f.record, tick)
+    if tick < m.first { f.x += f.dir * m.windup_step }
+    if tick == m.first && m.impulse != 0 { f.vy = m.impulse }
+    f.x += f.dir * record_travel(f.record, tick)
+    f.run = box.run
+    let fallback = if f.run != 0 { m.pose } else if m.crouch { 2 } else { 1 }
+    f.pose = if tick >= m.last && f.y > 0 { 8 } else { record_pose(f.record, tick, fallback) }
+    if f.run == 0 && tick < m.last {
+        // A gap cannot lend a previous hit's contact to the next run.
+        f.contact = 0
+        f.outcome = 0
+    }
+    if f.run != 0 && m.speed > 0 {
+        f.shot = f.attack
+        f.shot_ticks = 0
+        f.shot_stop = 0
+        f.shot_stopped = 0
+        f.charges = m.hits
+        f.cooldown = 0
+        f.speed = f.dir * m.speed
+        f.sx = record_left(f, box) + box.width / 2
+    }
+}
+
+// A released shot outlives the action. Test age zero at release and
+// expire before testing the lifetime boundary. A parried shot is spent.
+priv fn record_flight(mut f: Fighter) {
+    let shot = f.shot
+    advance_shot(mut f)
+    if shot == 0 || f.shot_stopped != 0 { return }
+    let m = record_data(record_id(f.book, shot))
+    if f.shot == 0 || f.shot_ticks >= m.lifetime {
+        f.shot = 0
+        // A multihit shot may expire after a partial hit or parry.
+        if f.charges == m.hits { meter_gain(mut f, m.gain_whiff) }
+    }
+}
+
+priv fn record_left(f: Fighter, box: RecordBox) -> i32 {
+    if f.dir > 0 { f.x + box.x } else { f.x - box.x - box.width }
+}
+
+priv fn record_touches(x: i32, y: i32, box: RecordBox, b: Fighter) -> bool {
+    if intersects_body(x, y, box.width, box.height, b) { return true }
+    let hurt = record_hurt(b.record, b.age - 1)
+    hurt.width > 0 && overlap(x, y, box.width, box.height, record_left(b, hurt),
+        b.y + hurt.y, hurt.width, hurt.height) != 0
+}
+
+priv fn record_overlap(a: Fighter, b: Fighter, box: RecordBox) -> bool {
+    record_touches(record_left(a, box), a.y + box.y, box, b)
+}
+
+priv fn record_projectile(f: Fighter) -> RecordBox {
+    let id = record_id(f.book, f.shot)
+    let box = record_shape(id, record_data(id).first)
+    box.x = f.sx - box.width / 2
+    box
+}
+
+// Frame geometry is shared with the observer. A close/far variant
+// locks on F1, while a jumping strike follows its owner's trajectory.
+priv fn active_shape(id: i32, tick: i32, y: i32, crouch: i32, variant: i32) -> RecordBox {
+    let m = record_data(id)
+    if m.speed > 0 { return RecordBox {} }
+    let box = record_shape(id, tick)
+    if box.run == 0 { return box }
+    if variant == 1 { box.width += m.near_width }
+    if variant == 2 { box.width += m.far_width }
+    if crouch == 1 && m.crouch_y >= 0 {
+        box.y = m.crouch_y
+    } else if y > 0 && m.air_y >= 0 {
+        box.height += box.y - m.air_y
+        box.y = m.air_y
+    }
+    box
+}
+
+priv fn record_sample(mut a: Fighter, b: Fighter) {
+    a.throwable = if throw_eligible(a) { 1 } else { 0 }
+    a.hittable = hittable(a)
+    if hittable(b) == 0 { return }
+    if a.shot != 0 && a.shot_stopped == 0 && a.cooldown == 0 &&
+        pursuit_allowed(b, record_data(record_id(a.book, a.shot))) {
+        let shot = record_projectile(a)
+        if record_touches(shot.x, shot.y, shot, b) { a.shot_candidate = -a.shot }
+    }
+    if a.stopped == 0 && a.run > 0 {
+        let m = record_data(a.record)
+        let eligible = if m.hits == 1 { a.run > a.next_hit }
+            else { a.next_hit < m.hits && a.age - 1 - m.first >= a.next_hit * m.interval }
+        if eligible && m.speed == 0 && pursuit_allowed(b, m) && (b.x - a.x) * a.dir >= 0 &&
+            record_overlap(a, b, active_shape(a.record, a.age - 1, a.y, a.crouch, a.proximity)) {
+            a.melee_candidate = a.attack
+        }
+    }
+    a.candidate = if a.shot_candidate != 0 { a.shot_candidate } else { a.melee_candidate }
+    if a.candidate > 0 {
+        let m = record_data(a.record)
+        a.priority = if m.is_super { 4 } else if m.motion { 3 } else { std.num.max(1, a.strength) }
+    }
+}
+
+priv fn record_contacts(mut g: Match) {
+    if g.p.shot != 0 && g.cpu.shot != 0 && g.p.shot_stopped == 0 && g.cpu.shot_stopped == 0 {
+        // Clash cores can be narrower than the damage rectangles.
+        let a = record_data(record_id(g.p.book, g.p.shot))
+        let b = record_data(record_id(g.cpu.book, g.cpu.shot))
+        let left = record_projectile(g.p)
+        let right = record_projectile(g.cpu)
+        let w1 = if a.clash_width > 0 { a.clash_width } else { left.width }
+        let w2 = if b.clash_width > 0 { b.clash_width } else { right.width }
+        if overlap(g.p.sx - w1 / 2, left.y, w1, left.height, g.cpu.sx - w2 / 2, right.y, w2, right.height) != 0 {
+            g.spark_x = (g.p.sx + g.cpu.sx) / 2
+            let y1 = if a.clash_y >= 0 { a.clash_y } else { left.y + left.height / 2 }
+            let y2 = if b.clash_y >= 0 { b.clash_y } else { right.y + right.height / 2 }
+            g.spark_y = (y1 + y2) / 2
+            g.spark = 9
+            g.event = 2
+            emit_event(mut g, 0, 15)
+            if !a.is_super || b.is_super { g.p.shot = 0 }
+            if !b.is_super || a.is_super { g.cpu.shot = 0 }
+        }
+    }
+    let p = g.p.clone()
+    let cpu = g.cpu.clone()
+    record_sample(mut g.p, cpu)
+    record_sample(mut g.cpu, p)
+    resolve_contacts(mut g)
+    let distance = std.i32.abs(g.p.x - g.cpu.x)
+    g.p.pre_distance = distance
+    g.cpu.pre_distance = distance
+    g.p.legal = record_target(g.p, distance, 0)
+    g.cpu.legal = record_target(g.cpu, distance, 0)
+}

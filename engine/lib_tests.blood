@@ -1,0 +1,378 @@
+namespace bloodsport
+
+priv fn opening(id: i32) -> Match {
+    let g = Match { p: ready_fighter(id, roster_book(id), 1),
+        cpu: ready_fighter(1 - id, roster_book(1 - id), -1) }
+    move g
+}
+
+priv fn start(mut g: Match, id: i32, mode: i32) {
+    pair_start(mut g, id, 1 - id, mode, 0)
+}
+
+priv fn drill(id: i32) -> Match {
+    let g = opening(id)
+    start(mut g, id, 2)
+    move g
+}
+
+priv fn wait_frames(mut g: Match, n: i32) {
+    for _ in 0..n { step(mut g, 0) }
+}
+
+test "first active frame and recovery exactly match both jab entries" {
+    for i in 0..2 {
+        let id = i.to_i32()
+        let g = drill(id)
+        let m = move_data(id, JAB)
+        step(mut g, PUNCH)
+        wait_frames(mut g, m.startup - 2)
+        assert g.cpu.hp == 1000
+        step(mut g, 0)
+        assert g.cpu.hp == 1000 - m.damage
+        assert g.p.age == m.startup
+        let delay = g.p.stop + m.active + m.recovery - 1
+        wait_frames(mut g, delay)
+        assert g.p.attack == JAB
+        step(mut g, 0)
+        assert g.p.attack == 0
+    }
+}
+
+test "both fighters cancel jab into kick into projectile in one combo" {
+    for i in 0..2 {
+        let id = i.to_i32()
+        let g = drill(id)
+        step(mut g, PUNCH)
+        wait_frames(mut g, 5)
+        step(mut g, FOOT)
+        wait_frames(mut g, 13)
+        step(mut g, SPECIAL)
+        wait_frames(mut g, 21)
+        assert g.p.combo == 3
+        assert g.p.damage >= 180
+        assert g.p.shot == 0
+    }
+}
+
+test "a whiff cannot be cancelled" {
+    let g = opening(0)
+    g.phase = 1
+    g.practice = 1
+    step(mut g, PUNCH)
+    wait_frames(mut g, 4)
+    step(mut g, FOOT)
+    assert g.p.attack == JAB
+    wait_frames(mut g, 14)
+    assert g.p.attack == 0
+}
+
+test "five distinct hits on both supers with scaling and meter cost" {
+    for i in 0..2 {
+        let id = i.to_i32()
+        let g = drill(id)
+        g.practice = 0
+        g.think = 150
+        step(mut g, BURST)
+        assert g.p.meter == 0
+        assert g.flash > 0
+        wait_frames(mut g, 72)
+        assert g.p.combo == 5
+        assert g.p.damage > 300 && g.p.damage < 350
+    }
+}
+
+test "projectile blocked for chip while jab is fully guarded" {
+    let g = drill(0)
+    g.practice = 2
+    step(mut g, PUNCH)
+    wait_frames(mut g, 5)
+    assert g.cpu.hp == 1000
+    assert g.cpu.guard == 1
+    step(mut g, SPECIAL)
+    wait_frames(mut g, 20)
+    assert g.cpu.hp == 990
+    assert g.p.combo == 0
+}
+
+test "low sweep beats standing guard, crouch guard defends" {
+    let g = drill(1)
+    g.practice = 2
+    step(mut g, DOWN | FOOT)
+    wait_frames(mut g, 10)
+    assert g.cpu.hp == 905
+    let d = drill(0)
+    d.practice = 0
+    d.think = 100
+    d.plan = DOWN | GUARD
+    step(mut d, DOWN | FOOT)
+    wait_frames(mut d, 10)
+    assert d.cpu.hp == 1000
+}
+
+test "relative motion inputs and full meter requirement" {
+    let g = drill(1)
+    step(mut g, DOWN)
+    step(mut g, DOWN | RIGHT)
+    step(mut g, RIGHT | PUNCH)
+    assert g.p.attack == WAVE
+    let b = drill(0)
+    step(mut b, RIGHT)
+    step(mut b, DOWN)
+    step(mut b, RIGHT | DOWN | PUNCH)
+    assert b.p.attack == RISE
+    let c = opening(0)
+    c.phase = 1
+    step(mut c, BURST)
+    assert c.p.attack == 0
+}
+
+test "a timeout scores the round, two rounds take the match" {
+    let g = opening(1)
+    g.phase = 1
+    g.cpu.hp = 800
+    g.ticks = 1
+    step(mut g, 0)
+    assert g.phase == 2 && g.p.wins == 1
+    wait_frames(mut g, 120)
+    assert g.round == 2 && g.phase == 1
+    g.cpu.hp = 1
+    g.p.x = 700
+    g.think = 20
+    step(mut g, PUNCH)
+    wait_frames(mut g, 124)
+    assert g.phase == 3 && g.winner == 1
+}
+
+test "CPU can finish a match against an idle player" {
+    let g = opening(0)
+    g.phase = 1
+    wait_frames(mut g, 12500)
+    assert g.phase == 3 && g.winner == 2
+}
+
+test "close jab kick wave super produces eight hits for both fighters" {
+    for i in 0..2 {
+        let g = drill(i.to_i32())
+        step(mut g, PUNCH)
+        wait_frames(mut g, 5)
+        step(mut g, FOOT)
+        wait_frames(mut g, 13)
+        step(mut g, SPECIAL)
+        wait_frames(mut g, 20)
+        assert g.p.combo == 3
+        step(mut g, BURST)
+        wait_frames(mut g, 85)
+        assert g.p.combo == 8
+        assert g.p.shot == 0
+        assert g.p.damage >= 370
+    }
+}
+
+test "projectile super stays in contact at range and clears on miss" {
+    let g = drill(0)
+    g.p.x = 150
+    g.cpu.x = 985
+    step(mut g, BURST)
+    wait_frames(mut g, 110)
+    assert g.p.combo == 5
+    assert g.p.shot == 0
+    let d = drill(0)
+    d.p.shot = SUPER
+    d.p.sx = 1200
+    d.p.charges = 4
+    d.p.speed = 2
+    wait_frames(mut d, 100)
+    assert d.p.shot == 0
+}
+
+test "mirrored quarter circle and reverse kick face the opponent" {
+    let g = drill(1)
+    g.p.x = 934
+    step(mut g, 0)
+    assert g.p.dir == -1
+    step(mut g, DOWN)
+    step(mut g, LEFT | PUNCH)
+    assert g.p.attack == WAVE
+    let d = drill(0)
+    step(mut d, DOWN)
+    step(mut d, LEFT | FOOT)
+    assert d.p.attack == SPIN
+}
+
+test "simultaneous jabs trade without giving a player priority" {
+    let g = drill(1)
+    g.cpu.id = 1
+    g.cpu.book = roster_book(1)
+    g.practice = 0
+    g.plan = PUNCH
+    g.think = 8
+    step(mut g, PUNCH)
+    wait_frames(mut g, 4)
+    assert g.cpu.hp == 955 && g.p.hp == 955
+}
+
+test "normal projectile clash spends both shots" {
+    let g = opening(1)
+    g.phase = 1
+    g.plan = SPECIAL
+    g.think = 60
+    step(mut g, SPECIAL)
+    wait_frames(mut g, 38)
+    assert g.cpu.hp == 1000 && g.p.hp == 1000
+    assert g.p.shot == 0 && g.cpu.shot == 0
+}
+
+test "jump into a slightly staggered up-special chord starts an uppercut" {
+    let g = drill(1)
+    step(mut g, UP)
+    step(mut g, UP)
+    step(mut g, UP | SPECIAL)
+    assert g.p.attack == RISE
+    assert g.p.y == 0
+    wait_frames(mut g, 5)
+    assert g.p.y > 0 && g.p.pose == 9
+}
+
+test "both characters can jump over the opponent and turn on landing" {
+    for i in 0..2 {
+        let g = drill(i.to_i32())
+        step(mut g, UP | RIGHT)
+        wait_frames(mut g, 43)
+        assert g.p.x > g.cpu.x
+        assert g.p.dir == -1 && g.cpu.dir == 1
+        assert g.p.y == 0 && g.p.vy == 0
+    }
+}
+
+test "sustained contact builds meter for a full-cost super" {
+    let g = drill(0)
+    g.practice = 0
+    g.think = 200
+    g.p.meter = 88
+    step(mut g, PUNCH)
+    wait_frames(mut g, 5)
+    assert g.p.meter == 100 && g.cpu.meter == 12
+    step(mut g, BURST)
+    wait_frames(mut g, 7)
+    assert g.p.attack == SUPER && g.p.meter == 0
+}
+
+test "double quarter circle spends meter on the same super as shortcut" {
+    let g = drill(1)
+    step(mut g, DOWN)
+    step(mut g, RIGHT)
+    step(mut g, DOWN)
+    step(mut g, RIGHT | PUNCH)
+    assert g.p.attack == SUPER
+}
+
+test "both command histories advance through trade hitstop while actions wait" {
+    let g = drill(0)
+    g.practice = 0
+    // Stagger the jabs by one tick so both make contact on frame five.
+    step_two(mut g, PUNCH, 0)
+    step_two(mut g, 0, PUNCH)
+    for _ in 0..3 { step_two(mut g, 0, 0) }
+    assert g.p.stop == 6 && g.cpu.stop == 6 && g.event == 1
+    assert g.p.hp == 955 && g.cpu.hp == 948
+    let stun = g.p.stun
+    step_two(mut g, DOWN, DOWN)
+    assert g.p.down_time == 14 && g.cpu.down_time == 14
+    step_two(mut g, RIGHT, LEFT)
+    assert g.p.quarter == 16 && g.cpu.quarter == 16
+    step_two(mut g, RIGHT | PUNCH, LEFT | PUNCH)
+    for _ in 0..3 { step_two(mut g, 0, 0) }
+    assert g.p.buffer == WAVE && g.cpu.buffer == WAVE
+    assert g.p.ttl == 8 && g.cpu.ttl == 8
+    assert g.p.stun == stun && g.cpu.stun == stun
+    assert g.sim_tick == 11 && g.frame == 5 && g.ticks == 5341
+    assert g.freeze == 0 && g.event == 0
+    step_two(mut g, 0, 0)
+    assert g.sim_tick == 12 && g.frame == 6 && g.ticks == 5340
+    assert g.p.ttl == 7 && g.cpu.ttl == 7
+}
+
+test "an explicit P2 command during super freeze starts on the first resumed frame" {
+    let g = drill(0)
+    g.practice = 2
+    step_two(mut g, BURST, 0)
+    assert g.event == 5 && g.freeze == 12
+    step_two(mut g, 0, FOOT)
+    for _ in 0..11 { step_two(mut g, 0, 0) }
+    assert g.sim_tick == 13 && g.frame == 1 && g.freeze == 0
+    assert g.p.age == 1 && g.cpu.attack == 0 && g.cpu.ttl == 8
+    step_two(mut g, 0, 0)
+    assert g.cpu.attack == KICK && g.cpu.age == 1
+    assert g.p.age == 2 && g.ticks == 5346
+}
+
+test "Arcade sees the cancelled jump before choosing its response" {
+    // Trigger the first CPU decision on the cancellation tick.
+    let g = drill(0)
+    g.practice = 0
+    g.think = 6
+    step(mut g, UP)
+    wait_frames(mut g, 5)
+    assert g.p.y > 45 && g.think == 0
+    let control = g.clone()
+    step(mut control, 0)
+    assert control.plan == (SPECIAL | UP)
+    step(mut g, UP | SPECIAL)
+    assert g.sim_tick == 7 && g.p.y == 0 && g.p.attack == RISE
+    assert g.plan == LEFT && g.cpu.attack == 0
+}
+
+test "replaying offline input pairs reproduces all combat state without running the CPU" {
+    let live = drill(0)
+    live.practice = 0
+    let replay = live.clone()
+    let freezes: i32 = 0
+    for i in 0..180 {
+        let keys: i32 = if i == 0 { BURST } else { RIGHT }
+        let frozen = live.freeze > 0 || live.cpu.stop > 0
+        let think = live.think
+        let previous = live.cpu.previous
+        step(mut live, keys)
+        if frozen {
+            freezes += 1
+            assert live.think == think && live.cpu.previous == previous
+        }
+        step_two(mut replay, keys, live.cpu.previous)
+        // Only the offline adapter owns the controller's three fields.
+        let expected = live.clone()
+        expected.seed = 29
+        expected.plan = 0
+        expected.think = 0
+        assert replay == expected
+    }
+    assert freezes > 12 && live.seed != replay.seed
+}
+
+test "input ticks cross intermission, stop at results and reset with a new match" {
+    let g = opening(1)
+    step_two(mut g, PUNCH, FOOT)
+    assert g == opening(1)
+    g.phase = 1
+    g.cpu.hp = 800
+    g.ticks = 1
+    g.plan = FOOT
+    g.think = 12
+    step_two(mut g, 0, 0)
+    assert g.phase == 2 && g.sim_tick == 1
+    for _ in 0..119 { step_two(mut g, PUNCH, FOOT) }
+    assert g.phase == 2 && g.sim_tick == 120 && g.frame == 1 && g.ticks == 0
+    step_two(mut g, PUNCH, FOOT)
+    assert g.round == 2 && g.sim_tick == 121 && g.frame == 0 && g.ticks == 5346
+    assert g.p.previous == 0 && g.cpu.previous == 0
+    assert g.plan == FOOT && g.think == 12 && g.seed == 29
+    g.cpu.hp = 800
+    g.ticks = 1
+    for _ in 0..121 { step_two(mut g, 0, 0) }
+    assert g.phase == 3 && g.winner == 1 && g.sim_tick == 242
+    let result = g.clone()
+    step_two(mut g, PUNCH, FOOT)
+    assert g == result
+    start(mut g, 1, 1)
+    assert g.sim_tick == 0 && g.round == 1
+}

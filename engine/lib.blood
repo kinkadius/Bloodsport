@@ -1,0 +1,250 @@
+namespace bloodsport
+
+// Flat records cross the WASM boundary. pack.mjs reads the field order so
+// the renderer can name fields without duplicating offsets or frame data.
+@repr(C)
+@derive(Eq)
+pub struct Fighter {
+    id: i32
+    x: i32
+    dir: i32
+    y: i32 = 0
+    vx: i32 = 0
+    vy: i32 = 0
+    hp: i32 = 1000
+    trail: i32 = 1000
+    trail_delay: i32 = 0
+    meter: i32 = 0
+    wins: i32 = 0
+    pose: i32 = 0
+    walk: i32 = 0
+    attack: i32 = 0
+    age: i32 = 0
+    contact: i32 = 0
+    next_hit: i32 = 0
+    stun: i32 = 0
+    in_blockstun: i32 = 0
+    guard: i32 = 0
+    crouch: i32 = 0
+    combo: i32 = 0
+    damage: i32 = 0
+    display: i32 = 0
+    shot: i32 = 0
+    sx: i32 = 0
+    speed: i32 = 0
+    charges: i32 = 0
+    cooldown: i32 = 0
+    previous: i32 = 0
+    buffer: i32 = 0
+    ttl: i32 = 0
+    down_time: i32 = 0
+    forward_time: i32 = 0
+    dragon: i32 = 0
+    quarter: i32 = 0
+    double_time: i32 = 0
+    reverse: i32 = 0
+    pressed: i32 = 0
+    released: i32 = 0
+    input_dir: i32 = 0
+    relative: i32 = 0
+    tap: i32 = 0
+    history_0: i32 = 0
+    history_1: i32 = 0
+    history_2: i32 = 0
+    history_3: i32 = 0
+    history_4: i32 = 0
+    history_5: i32 = 0
+    history_6: i32 = 0
+    history_7: i32 = 0
+    history_8: i32 = 0
+    throw_dir: i32 = 0
+    throw_ttl: i32 = 0
+    charge: i32 = 0
+    charge_gap: i32 = 0
+    charge_finish: i32 = 0
+    charge_edge: i32 = 0
+    jump_pending: i32 = 0
+    dash_tap: i32 = 0
+    dash_pending: i32 = 0
+    dash: i32 = 0
+    dash_dir: i32 = 0
+    down_tap: i32 = 0
+    pre_jump: i32 = 0
+    jump_kind: i32 = 0
+    jump_dir: i32 = 0
+    air_attack: i32 = 0
+    landing: i32 = 0
+    side: i32 = 0
+    strength: i32 = 0
+    buffer_strength: i32 = 0
+    proximity: i32 = 0
+    throwable: i32 = 0
+    throw_candidate: i32 = 0
+    hittable: i32 = 0
+    melee_candidate: i32 = 0
+    shot_candidate: i32 = 0
+    candidate: i32 = 0
+    priority: i32 = 0
+    result: i32 = 0
+    action_ticks: i32 = 0
+    stop: i32 = 0
+    stopped: i32 = 0
+    shot_ticks: i32 = 0
+    shot_stop: i32 = 0
+    shot_stopped: i32 = 0
+    parry_stop: i32 = 0
+    air_parry_stop: i32 = 0
+    parry_high: i32 = 0
+    parry_low: i32 = 0
+    parry_anti_air: i32 = 0
+    parry_air: i32 = 0
+    parry_route: i32 = 0
+    parry_age: i32 = 0
+    parry_clean: i32 = 0
+    parry_red: i32 = 0
+    parry_auto: i32 = 0
+    air_parried: i32 = 0
+    throw_phase: i32 = 0
+    throw_age: i32 = 0
+    throw_side: i32 = 0
+    tech: i32 = 0
+    tech_allowed: i32 = 0
+    protection: i32 = 0
+    knockdown: i32 = 0
+    floor_age: i32 = 0
+    quick: i32 = 0
+    quick_tap: i32 = 0
+    quick_lock: i32 = 0
+    wake: i32 = 0
+    book: i32 = 0
+    record: i32 = 0
+    run: i32 = 0
+    outcome: i32 = 0
+    legal: i32 = 0
+    pre_x: i32 = 0
+    pre_y: i32 = 0
+    pre_height: i32 = 0
+    pre_record: i32 = 0
+    pre_age: i32 = 0
+    pending_record: i32 = 0
+    pre_crouch: i32 = 0
+    pre_proximity: i32 = 0
+    pre_distance: i32 = 0
+    last_posture: i32 = 0
+    last_damage: i32 = 0
+    last_stun: i32 = 0
+    stun_limit: i32 = 64
+    stun_gauge: i32 = 0
+    stun_clock: i32 = 0
+    dizzy_pending: i32 = 0
+    dizzy: i32 = 0
+    juggle: i32 = 0
+    reel: i32 = 0
+    air_reset: i32 = 0
+    push_order: i32 = 0
+    art: i32 = 0
+}
+
+// sim_tick counts consumed input pairs across rounds, including freeze and
+// intermission. frame advances when either actor runs. freeze is global flash stop.
+// Each actor and projectile has its own stop count and action clock.
+// ticks is the remaining round time, independent of browser presentation.
+@repr(C)
+@derive(Eq)
+pub struct Match {
+    p: Fighter
+    cpu: Fighter
+    phase: i32 = 0
+    round: i32 = 1
+    ticks: i32 = 5346
+    frame: i32 = 0
+    freeze: i32 = 0
+    finish: i32 = 0
+    winner: i32 = 0
+    finish_rule: i32 = 0
+    finish_tick: i32 = -1
+    flash: i32 = 0
+    spark: i32 = 0
+    spark_x: i32 = 0
+    spark_y: i32 = 0
+    event: i32 = 0
+    practice: i32 = 0
+    seed: i32 = 29
+    plan: i32 = 0
+    think: i32 = 0
+    sim_tick: i32 = 0
+    resolution: i32 = 0
+    event_count: i32 = 0
+    event_0: i32 = 0
+    event_1: i32 = 0
+    event_2: i32 = 0
+    event_3: i32 = 0
+    event_4: i32 = 0
+    event_5: i32 = 0
+    event_6: i32 = 0
+    event_7: i32 = 0
+}
+
+// 99 counts of 54 live updates each. The reference timing is provisional.
+@export("bs_count")
+pub fn clock_count(ticks: i32) -> i32 {
+    (std.num.clamp(ticks, 0, 5346) + 53) / 54
+}
+
+priv const LEFT: i32 = 1
+priv const RIGHT: i32 = 2
+priv const UP: i32 = 4
+priv const DOWN: i32 = 8
+priv const LP: i32 = 16
+priv const LK: i32 = 32
+priv const MP: i32 = 2048
+priv const HP: i32 = 4096
+priv const MK: i32 = 8192
+priv const HK: i32 = 16384
+priv const PUNCH: i32 = LP
+priv const FOOT: i32 = LK
+// Internal signals supplied by the CPU and Practice adapters.
+priv const SPECIAL: i32 = 64
+priv const BURST: i32 = 128
+priv const GUARD: i32 = 256
+
+priv fn ready_fighter(id: i32, book: i32, side: i32) -> Fighter {
+    let hp = record_health(book)
+    Fighter { id, book, hp, trail: hp, x: 640 - side * 266, dir: side, side, push_order: -side }
+}
+
+priv fn new_round(p: Fighter, cpu: Fighter) -> Match {
+    Match { p: ready_fighter(p.id, p.book, 1), cpu: ready_fighter(cpu.id, cpu.book, -1) }
+}
+
+// Roster indices belong to this build. The synthetic sample (-1) uses
+// stand-in sheets and never changes the identity of a packaged fighter.
+@export("bs_pair")
+pub fn pair(mut g: Match, p1: i32, p2: i32, mode: i32, distance: i32) {
+    pair_start(mut g, p1, p2, mode, distance)
+}
+
+priv fn pair_start(mut g: Match, p1: i32, p2: i32, mode: i32, distance: i32) {
+    let a = roster_book(p1)
+    let b = roster_book(p2)
+    g = Match { p: ready_fighter(if p1 < 0 { 0 } else { p1 }, a, 1),
+        cpu: ready_fighter(if p2 < 0 { 1 } else { p2 }, b, -1) }
+    if a == 0 || b == 0 { return }
+    if mode != 0 { g.phase = 1 }
+    if mode >= 2 {
+        g.practice = mode - 1
+        let gap = if distance > 0 { std.num.min(distance, WALL_RIGHT - WALL_LEFT) }
+            else if p1 == -1 { 112 } else { 188 }
+        g.p.x = 640 - gap / 2
+        g.cpu.x = g.p.x + gap
+        if g.practice != 3 && record_refill(a) { g.p.meter = meter_capacity(g.p) }
+    }
+}
+
+priv fn remaining(n: i32) -> i32 { std.num.max(n - 1, 0) }
+
+priv fn held(keys: i32, key: i32) -> bool { (keys & key) != 0 }
+
+priv fn horizontal(keys: i32) -> i32 {
+    (keys & RIGHT) / 2 - (keys & LEFT)
+}

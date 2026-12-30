@@ -1,0 +1,93 @@
+namespace bloodsport
+
+// World units, half-open rectangles. Kit tests use the same predicate
+// as a live contact. A shared boundary alone is a miss.
+@export("bs_overlap")
+pub fn box_test(ax: i32, ay: i32, aw: i32, ah: i32,
+                bx: i32, by: i32, bw: i32, bh: i32) -> i32 {
+    overlap(ax, ay, aw, ah, bx, by, bw, bh)
+}
+
+priv fn overlap(ax: i32, ay: i32, aw: i32, ah: i32,
+               bx: i32, by: i32, bw: i32, bh: i32) -> i32 {
+    if aw <= 0 || ah <= 0 || bw <= 0 || bh <= 0 { return 0 }
+    if ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah { 1 } else { 0 }
+}
+
+priv fn body_height(f: Fighter) -> i32 {
+    if f.crouch == 1 && f.wake == 0 { 145 } else { 240 }
+}
+
+priv fn remember_body(mut f: Fighter) {
+    f.pre_x = f.x
+    f.pre_y = f.y
+    f.pre_height = body_height(f)
+    f.pre_record = f.record
+    f.pre_age = f.age
+    f.pre_crouch = f.crouch
+    f.pre_proximity = f.proximity
+}
+
+priv fn intersects_body(x: i32, y: i32, width: i32, height: i32, b: Fighter) -> bool {
+    let top = body_height(b)
+    overlap(x, y, width, height, b.x - 40, b.y, 80, top) == 1
+}
+
+priv fn hittable(b: Fighter) -> i32 {
+    if throw_invulnerable(b) { return 0 }
+    if b.reel == 0 && b.juggle >= JUGGLE_LIMIT { return 0 }
+    if b.record != 0 && b.age <= record_data(b.record).invincible { return 0 }
+    1
+}
+
+priv fn clear_contact_trace(mut f: Fighter) {
+    f.throwable = 0
+    f.throw_candidate = 0
+    f.hittable = 0
+    f.melee_candidate = 0
+    f.shot_candidate = 0
+    f.candidate = 0
+    f.priority = 0
+    f.result = 0
+}
+
+// 0 no contact, 1 one candidate, 2 equal trade, 3 higher grounded
+// rank wins, 4 independent air or projectile contacts. No slot tiebreak.
+priv fn apply_contact(mut g: Match, first: bool) {
+    if first {
+        let code = g.p.candidate
+        let result = strike(mut g.p, mut g.cpu, code)
+        g.p.result = result
+        impact(mut g, 1, code, result)
+    } else {
+        let code = g.cpu.candidate
+        let result = strike(mut g.cpu, mut g.p, code)
+        g.cpu.result = result
+        impact(mut g, 2, code, result)
+    }
+}
+
+priv fn resolve_contacts(mut g: Match) {
+    let a = g.p.candidate
+    let b = g.cpu.candidate
+    if a == 0 && b == 0 { return }
+    let compare = a > 0 && b > 0 && g.p.y == 0 && g.cpu.y == 0
+    g.resolution = if a == 0 || b == 0 { 1 } else if !compare { 4 }
+        else if g.p.priority == g.cpu.priority { 2 } else { 3 }
+    let first = a != 0 && (!compare || g.p.priority >= g.cpu.priority)
+    let second = b != 0 && (!compare || g.cpu.priority >= g.p.priority)
+    // Both candidates are committed. Resolve the direct strike before
+    // the independent shot can interrupt it and erase its strength,
+    // jump state or other parry information, in either seat order.
+    if first && second {
+        let p_first = !(a < 0 && b > 0)
+        apply_contact(mut g, p_first)
+        let old_y = g.spark_y
+        apply_contact(mut g, !p_first)
+        g.event = std.num.max(g.p.result, g.cpu.result)
+        g.spark_x = (g.p.x + g.cpu.x) / 2
+        g.spark_y = (old_y + g.spark_y) / 2
+    } else {
+        apply_contact(mut g, first)
+    }
+}

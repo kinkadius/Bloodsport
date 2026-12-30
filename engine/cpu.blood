@@ -1,0 +1,67 @@
+namespace bloodsport
+
+// A decision lasts several frames. The opponent commits to reads and can
+// be punished during recovery. It sees positions and attacks, never keys.
+priv fn opponent(mut g: Match) -> i32 {
+    if g.practice > 0 {
+        if g.practice != 2 { return 0 }
+        if record_guard_low(g.p.book) && record_low(g.p.record) { return GUARD | DOWN }
+        return GUARD
+    }
+    if g.think > 0 {
+        g.think -= 1
+        return g.plan
+    }
+    g.seed = (g.seed * 173 + 17) % 65521
+    let roll = g.seed % 100
+    let dist = std.i32.abs(g.p.x - g.cpu.x)
+    let front = if g.cpu.dir == 1 { RIGHT } else { LEFT }
+    let back = if g.cpu.dir == 1 { LEFT } else { RIGHT }
+    g.think = 7 + g.seed % 10
+    g.plan = 0
+    if g.cpu.stun > 0 {
+        g.think = 5
+    } else if g.cpu.record != 0 {
+        // Confirm normals. On the final recovery tick a neutral successor
+        // starts as a link on the next update, outside the cancel window.
+        let target = record_target(g.cpu, dist, 0)
+        if target == 0 && g.cpu.contact != 0 && attack_ends_next(g.cpu) {
+            let prior = g.cpu.clone()
+            prior.age -= 1
+            target = record_target(prior, dist, 0)
+            if !record_data(target).neutral { target = 0 }
+        }
+        let next = record_data(target)
+        if target != 0 && !record_data(g.cpu.record).motion && !next.is_super &&
+            roll < (if next.motion { 46 } else { 63 }) {
+            g.plan = record_followup(target, back)
+        }
+        return g.plan
+    } else if g.p.shot != 0 && std.i32.abs(g.p.sx - g.cpu.x) < 375 && roll < 62 {
+        g.plan = if roll < 35 { GUARD } else { UP | front }
+        g.think = 23
+    } else if super_ready(g.cpu) && dist < 357 && roll < 48 {
+        g.plan = BURST
+    } else if dist > 274 {
+        g.plan = if roll < 21 { SPECIAL } else if roll < 38 { UP | front } else { front }
+        g.think = 15
+    } else if g.p.y > 45 && roll < 60 {
+        g.plan = SPECIAL | UP
+    } else if roll < 17 {
+        g.plan = GUARD
+    } else if roll < 25 {
+        g.plan = back
+    } else if roll < 39 {
+        g.plan = front
+    } else if roll < 50 {
+        g.plan = FOOT | DOWN
+    } else if roll < 74 {
+        g.plan = if dist < 220 { PUNCH } else { FOOT }
+    } else if roll < 90 {
+        g.plan = FOOT
+    } else {
+        g.plan = SPECIAL | back
+    }
+    g.plan = record_plan(g.cpu.book, g.plan, dist)
+    g.plan
+}

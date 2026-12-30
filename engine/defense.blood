@@ -1,0 +1,165 @@
+namespace bloodsport
+
+// A forward tap on the ground starts two independent tests. We only
+// know which one applies when the strike or projectile actually arrives.
+priv const PARRY_HIGH: i32 = 1
+priv const PARRY_LOW: i32 = 2
+priv const PARRY_AIR: i32 = 4
+priv const PARRY_ANTI_AIR: i32 = 8
+
+priv fn end_attempt(mut f: Fighter) {
+    f.parry_route = 0
+    f.parry_age = 0
+    f.parry_clean = 0
+    f.parry_red = 0
+}
+
+// A hit, guard, grab or stream interruption cannot refund a failed tap.
+priv fn clear_parry(mut f: Fighter) {
+    end_attempt(mut f)
+    f.parry_auto = 0
+}
+
+priv fn parry_window(f: Fighter) -> i32 {
+    if f.parry_red != 0 { return 3 }
+    if f.parry_route == PARRY_ANTI_AIR { return 5 }
+    if f.parry_clean == 0 { return 6 }
+    // On touchdown an unexpired air tap uses ground timing, with its
+    // original age. It never earns a fresh ten checks by landing.
+    if f.parry_route == PARRY_AIR && f.y > 0 { return 7 }
+    10
+}
+
+// A pending attempt can deny throw escape. The two automatic follow-up
+// checks after a success are independent of that restriction.
+priv fn pending_parry(f: Fighter) -> bool {
+    f.parry_route != 0 && f.parry_age < parry_window(f)
+}
+
+priv fn start_attempt(mut f: Fighter, red: bool) {
+    let route: i32 = 0
+    if red {
+        // Red retry timing is unverified. Require a fresh cardinal tap
+        // from neutral after guard release, without adding a 24F lock.
+        route = if f.tap == DOWN { PARRY_LOW } else { PARRY_HIGH | PARRY_ANTI_AIR }
+    } else if f.y > 0 {
+        if f.tap == RIGHT && f.parry_air == 0 {
+            f.parry_air = 21
+            route = PARRY_AIR
+        }
+    } else if f.tap == DOWN {
+        if f.parry_low == 0 {
+            f.parry_low = 24
+            route = PARRY_LOW
+        }
+    } else {
+        if f.parry_high == 0 {
+            f.parry_high = 24
+            route = PARRY_HIGH
+        }
+        if f.parry_anti_air == 0 {
+            f.parry_anti_air = 19
+            route = route | PARRY_ANTI_AIR
+        }
+    }
+    if route == 0 { return }
+    end_attempt(mut f)
+    f.parry_route = route
+    if red { f.parry_red = 1 }
+}
+
+// Called immediately after sampling cleaned, facing-relative input.
+// Attempts and retries consume input ticks including actor stop. The tap
+// is age zero. Releasing by +5 qualifies for the clean extension, while
+// a later release cannot revive an expired hold.
+priv fn parry_input(mut f: Fighter) {
+    f.parry_high = remaining(f.parry_high)
+    f.parry_low = remaining(f.parry_low)
+    f.parry_anti_air = remaining(f.parry_anti_air)
+    f.parry_air = remaining(f.parry_air)
+    f.parry_auto = remaining(f.parry_auto)
+    if f.air_parry_stop != 0 {
+        clear_pending(mut f)
+        clear_motion(mut f)
+        clear_charge(mut f)
+    }
+    let stunned = f.stun > 1 || (f.stun == 1 && f.stop > 0)
+    let red = stunned && f.in_blockstun != 0
+    // On the last descending update with allowance left, a defensive
+    // answer can be sampled for touchdown before an attack can start.
+    let landing = f.reel > 0 && f.knockdown == 0 && f.stop == 0 && f.y + f.vy <= 0 && f.juggle < JUGGLE_LIMIT
+    let resetting = landing || f.air_reset != 0 || (f.reel == 1 && f.stop == 0 && f.knockdown == 0)
+    if !throw_ready_next(f) || f.dizzy_pending > 0 || f.dizzy > 0 ||
+        (stunned && !red && !landing) || held(f.previous, GUARD) ||
+        f.pre_jump != 0 || f.dash > 1 || f.landing > 1 ||
+        (f.attack != 0 && (f.stop > 0 || !attack_ends_next(f))) ||
+        (f.y > 0 && f.jump_kind == 0 && !resetting) {
+        end_attempt(mut f)
+        return
+    }
+    if f.parry_route != 0 {
+        f.parry_age += 1
+        let expected = if f.parry_route == PARRY_LOW { DOWN } else { RIGHT }
+        if !pending_parry(f) || (f.relative != 0 && f.relative != expected) {
+            end_attempt(mut f)
+        } else if f.relative == 0 && f.parry_red == 0 {
+            f.parry_clean = 1
+        }
+    }
+    if f.tap != RIGHT && f.tap != DOWN { return }
+    if red && held(f.history_1, GUARD) { return }
+    start_attempt(mut f, red)
+}
+
+// Guard height is independent. Authored low parries can include high
+// attacks. Jumping and higher-strength variants restrict that choice.
+priv fn parry_eligible(a: Fighter, b: Fighter, shot: bool, m: RecordData) -> bool {
+    if m.parry == 0 || b.dizzy_pending > 0 || b.dizzy > 0 { return false }
+    if throw_locked(b) || b.attack != 0 || b.dash != 0 ||
+        b.pre_jump != 0 || b.landing > 1 || (b.stun > 0 && b.in_blockstun == 0) { return false }
+    if b.parry_auto > 0 { return true }
+    if !pending_parry(b) { return false }
+    if b.in_blockstun != 0 && b.stun > 0 {
+        if b.parry_red == 0 || (m.motion && b.parry_age >= 2) { return false }
+    }
+    if b.y > 0 { return b.parry_route == PARRY_AIR }
+    let air_hit = !shot && a.y > 0
+    if b.parry_route == PARRY_LOW {
+        return held(m.parry, PARRY_LOW) && !(m.airborne && (air_hit || a.strength > 1))
+    }
+    if !held(m.parry, PARRY_HIGH) { return false }
+    if air_hit {
+        return held(b.parry_route, PARRY_ANTI_AIR | PARRY_AIR) && b.parry_age < 5
+    }
+    held(b.parry_route, PARRY_HIGH | PARRY_AIR)
+}
+
+priv fn parry_success(mut a: Fighter, mut b: Fighter, code: i32) {
+    if code < 0 {
+        a.shot_stop = 16
+    } else {
+        let bonus = if code >= WAVE { 0 } else { 5 - std.num.clamp(a.strength, 1, 3) }
+        a.stop = std.num.max(a.stop, 16 + bonus)
+        if a.y > 0 && a.jump_kind != 0 { a.air_parried = 1 }
+    }
+    b.stop = 16
+    b.parry_stop = 1
+    b.air_parry_stop = if b.y > 0 { 1 } else { 0 }
+    b.stun = 0
+    b.in_blockstun = 0
+    b.guard = 0
+    if b.air_reset != 0 { b.juggle = 0 }
+    if b.y == 0 { b.vx = 0 }
+    // Automatic impacts at +1 and +2 cannot renew the original pair of
+    // checks or consume a fresh tap entered for a later impact.
+    if b.parry_auto != 0 { return }
+    end_attempt(mut b)
+    b.parry_high = 0
+    b.parry_low = 0
+    b.parry_anti_air = 0
+    b.parry_air = 0
+    b.parry_auto = 3
+    clear_motion(mut b)
+    clear_charge(mut b)
+    if b.air_parry_stop != 0 { clear_pending(mut b) }
+}

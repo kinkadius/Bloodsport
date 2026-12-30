@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "fighters": [
+    {
+      "id": "wick",
+      "name": "Wick",
+      "health": 1000,
+      "meterCapacity": 100,
+      "movement": {
+        "walkForward": 12,
+        "walkBack": 10,
+        "dashForward": { "ticks": 13, "distance": 221 },
+        "dashBack": { "ticks": 11, "distance": 132 },
+        "jump": { "startup": 3, "airTicks": 32, "distance": 320, "landing": 3 }
+      },
+      "evidence": {
+        "note": "Two quick steps and a pause let this lamplighter bait a long poke. The corner takes away the retreat. Timings and distances are original tuning candidates.",
+        "sourceRowIds": []
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "wick.matchstep",
+      "fighterId": "wick",
+      "name": "Matchstep",
+      "intent": "Spring from the rear toe to clip a retracting shin. The raised elbow gives away the unguarded approach. A waiting palm interrupts it, and a blocked elbow leaves time to punish.",
+      "input": { "command": "236MK", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "travel": { "from": 1, "to": 8, "distance": 102 },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 9 },
+        { "kind": "active", "from": 9, "to": 12, "hitIndex": 1, "shape": "elbow" },
+        { "kind": "recovery", "from": 12, "to": 25 }
+      ],
+      "shapes": [
+        { "id": "elbow", "x": 45, "y": 55, "width": 85, "height": 56 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "either", "parry": "high", "knockdown": false,
+        "damage": 62, "stun": 9, "hitstun": 20, "blockstun": 7,
+        "hitstop": 6, "push": 12, "hitAdvantage": 5
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 1, "hit": 12, "guard": 4, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "elbow_lift", "sound": "sole_scrape" },
+        { "tick": 1, "cel": "toe_spring" },
+        { "tick": 6, "cel": "sleeve_trail" },
+        { "tick": 9, "cel": "folded_drive", "sound": "sleeve_crack" },
+        { "tick": 12, "cel": "skid_low" },
+        { "tick": 20, "cel": "rock_back" }
+      ],
+      "evidence": {
+        "note": "Compare commitment on entry with the cost of continuing pressure. The elbow commits once. A deep hit permits a jab after recovery, while the tip leaves the jab short.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "wick.jab",
+      "fighterId": "wick",
+      "name": "Flint Jab",
+      "intent": "Snap the lead knuckle at the ribs. Confirm into Rising Knee on hit. Stop short of the knee on guard.",
+      "input": { "command": "5LP", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 2 },
+        { "kind": "active", "from": 2, "to": 5, "hitIndex": 1, "shape": "knuckle" },
+        { "kind": "recovery", "from": 5, "to": 13 }
+      ],
+      "shapes": [
+        { "id": "knuckle", "x": 58, "y": 108, "width": 79, "height": 34 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "either", "parry": "either", "knockdown": false,
+        "damage": 28, "stun": 4, "hitstun": 13, "blockstun": 9,
+        "hitstop": 4, "push": 8, "hitAdvantage": 3
+      },
+      "cancels": [
+        { "kind": "special", "target": "wick.rising_knee", "outcome": "hit", "hitIndex": 1, "from": 3, "to": 9 }
+      ],
+      "resources": { "cost": 0, "whiff": 0, "hit": 8, "guard": 3, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "wrist_tuck" },
+        { "tick": 2, "cel": "rib_snap", "sound": "flint_click" },
+        { "tick": 5, "cel": "knuckle_return" }
+      ],
+      "evidence": {
+        "note": "Vary the delay after contact to separate the special cancel from an attempted recovery link.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "wick.ankle_tap",
+      "fighterId": "wick",
+      "name": "Ankle Tap",
+      "intent": "Drop onto one heel and flick the other toe under standing guard. A short reach and a quick return favor a close feint.",
+      "input": { "command": "2LK", "posture": "crouching", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 4 },
+        { "kind": "active", "from": 4, "to": 6, "hitIndex": 1, "shape": "toe" },
+        { "kind": "recovery", "from": 6, "to": 15 }
+      ],
+      "shapes": [
+        { "id": "toe", "x": 62, "y": 9, "width": 107, "height": 27 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "low", "parry": "low", "knockdown": false,
+        "damage": 32, "stun": 4, "hitstun": 12, "blockstun": 8,
+        "hitstop": 4, "push": 10, "hitAdvantage": 2
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 8, "guard": 3, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "heel_sit" },
+        { "tick": 4, "cel": "toe_flick", "sound": "shoe_swish" },
+        { "tick": 6, "cel": "knee_fold" },
+        { "tick": 11, "cel": "toe_balance" }
+      ],
+      "evidence": {
+        "note": "Compare active coverage against recovery on a miss. Wick gives up reach to recover sooner than Heel Brake.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "wick.rising_knee",
+      "fighterId": "wick",
+      "name": "Rising Knee",
+      "intent": "Drive the knee straight up through a steep jump or finish a jab with knockdown. A shallow approach clears the knee. Guard the rise to punish the landing.",
+      "input": { "command": "623LK", "posture": "standing", "states": ["neutral", "cancel", "reversal"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 4 },
+        { "kind": "active", "from": 4, "to": 9, "hitIndex": 1, "shape": "knee" },
+        { "kind": "recovery", "from": 9, "to": 35 }
+      ],
+      "shapes": [
+        { "id": "knee", "x": 30, "y": 98, "width": 117, "height": 242 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "either", "parry": "high", "knockdown": true,
+        "damage": 84, "stun": 12, "hitstun": 32, "blockstun": 11,
+        "hitstop": 7, "push": 74, "hitAdvantage": "unknown"
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 1, "hit": 13, "guard": 4, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "elbows_back" },
+        { "tick": 4, "cel": "vertical_knee", "sound": "bell_rise" },
+        { "tick": 9, "cel": "apex_fold" },
+        { "tick": 17, "cel": "open_descent" },
+        { "tick": 26, "cel": "toe_landing", "sound": "roof_tap" }
+      ],
+      "evidence": {
+        "note": "The upper edge catches a nearby airborne body. The lower edge still reaches a crouching target after the jab. Test landing punishment separately from the hit-only route.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "wick.throw",
+      "fighterId": "wick",
+      "name": "Sash Trip",
+      "intent": "Draw a grounded opponent across the front ankle and pull the sash down. Delay until throw protection ends. Jump or tech to escape.",
+      "input": { "command": "LP+LK", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 2 },
+        { "kind": "active", "from": 2, "to": 3, "hitIndex": 1, "shape": "grip" },
+        { "kind": "recovery", "from": 3, "to": 24 }
+      ],
+      "shapes": [
+        { "id": "grip", "x": 52, "y": 72, "width": 64, "height": 56 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "none", "parry": "none", "knockdown": true,
+        "damage": 96, "stun": 10, "hitstun": 30, "blockstun": 0,
+        "hitstop": 6, "push": 62, "hitAdvantage": "unknown"
+      },
+      "mechanics": { "version": 1, "defenderMeter": 12 },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 11, "guard": 0, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "ankle_hook" },
+        { "tick": 2, "cel": "sash_catch", "sound": "cloth_whip" },
+        { "tick": 3, "cel": "low_tug" },
+        { "tick": 14, "cel": "release_grip" }
+      ],
+      "evidence": {
+        "note": "Use the common ground throw timing for the catch and whiff. Throw eligibility and escape timing require a separate interaction check.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "wick.spark",
+      "fighterId": "wick",
+      "name": "Lantern Spark",
+      "intent": "Strike the flint at hip height and follow the drifting spark on foot. Back away to let it burn out, or parry it before Wick arrives.",
+      "input": { "command": "236LP", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 12 },
+        { "kind": "release", "from": 12, "to": 13, "hitIndex": 1, "shape": "ember" },
+        { "kind": "recovery", "from": 13, "to": 20 }
+      ],
+      "shapes": [
+        { "id": "ember", "x": 70, "y": 97, "width": 37, "height": 39 }
+      ],
+      "projectile": { "speed": 11, "lifetime": 19 },
+      "outcomes": {
+        "guard": "either", "parry": "either", "knockdown": false,
+        "damage": 46, "stun": 5, "hitstun": 13, "blockstun": 9,
+        "hitstop": 4, "push": 16, "hitAdvantage": "unknown"
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 1, "hit": 9, "guard": 3, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "cup_flint" },
+        { "tick": 7, "cel": "thumb_strike", "sound": "steel_tick" },
+        { "tick": 12, "cel": "cast_low", "sound": "ember_hiss" },
+        { "tick": 13, "cel": "lead_foot_down" }
+      ],
+      "evidence": {
+        "note": "Track owner recovery and spark lifetime independently. A late contact gives Wick time to walk behind it.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "wick.heel_drop",
+      "fighterId": "wick",
+      "name": "Heel Drop",
+      "intent": "Lift one knee above the sleeve and bring the heel down on crouch guard. Stand guard or check the long windup.",
+      "input": { "command": "MP+MK", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 15 },
+        { "kind": "active", "from": 15, "to": 23, "hitIndex": 1, "shape": "heel" },
+        { "kind": "recovery", "from": 23, "to": 31 }
+      ],
+      "shapes": [
+        { "id": "heel", "x": 50, "y": 112, "width": 105, "height": 86 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "high", "parry": "high", "knockdown": false,
+        "damage": 54, "stun": 8, "hitstun": 17, "blockstun": 12,
+        "hitstop": 5, "push": 20, "hitAdvantage": 2
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 10, "guard": 4, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "knee_lift" },
+        { "tick": 4, "cel": "toe_hop", "sound": "roof_creak" },
+        { "tick": 11, "cel": "heel_high" },
+        { "tick": 15, "cel": "heel_chop", "sound": "heel_whip" },
+        { "tick": 23, "cel": "bend_to_land" }
+      ],
+      "evidence": {
+        "note": "The raised heel announces the shared overhead. First-contact advantage assumes the first active tick.",
+        "sourceRowIds": []
+      }
+    }
+  ]
+}

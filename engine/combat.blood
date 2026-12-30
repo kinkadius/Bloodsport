@@ -1,0 +1,317 @@
+namespace bloodsport
+
+// A candidate retains the attacking move identity even if a simultaneous
+// strike has already interrupted its owner. Shots have their own clock.
+priv fn strike(mut a: Fighter, mut b: Fighter, code: i32) -> i32 {
+    let id = record_id(a.book, std.i32.abs(code))
+    let m = record_data(id)
+    let parried = parry_eligible(a, b, code < 0, m)
+    let late = b.stun == 1 && b.in_blockstun == 0
+    let overhead = a.y > 0 && code > 0 && m.airborne
+    let height = if overhead { 1 } else { m.guard }
+    let blocked = b.guard != 0 && held(height, if b.crouch != 0 { 2 } else { 1 }) &&
+        !(late && code > 0 && m.is_super)
+    sample_damage(mut b)
+    let push: i32 = -b.side
+    if code < 0 {
+        a.charges -= 1
+        a.cooldown = m.interval
+        if a.charges == 0 && !parried {
+            a.shot = 0
+        } else if !parried {
+            // Center the next pulse on the target, then follow knockback.
+            a.sx = b.x - push * 50
+            a.speed = push * 2
+        }
+    } else {
+        // Consume the active pulse, including any earlier windows missed
+        // before reaching the opponent. pre_age survives trade interruption.
+        a.next_hit = if m.hits > 1 {
+            std.num.min(m.hits, 1 + (a.pre_age - 1 - m.first) / m.interval)
+        } else { std.num.max(1, a.run) }
+    }
+    let gain = if parried { m.gain_parry } else if blocked { m.gain_guard } else { m.gain_hit }
+    meter_gain(mut a, gain)
+    if a.record == id {
+        a.outcome = if parried { 8 } else if blocked { 2 } else { 1 }
+        if !parried { a.contact = 1 }
+    }
+    if parried {
+        let red = b.in_blockstun != 0 && b.stun > 0
+        let kind = if code < 0 { -WAVE } else if m.motion { WAVE } else { JAB }
+        meter_gain(mut b, m.parry_meter)
+        parry_success(mut a, mut b, kind)
+        return if red { 9 } else { 8 }
+    }
+    let pause = if blocked && m.guard_stop >= 0 { m.guard_stop } else { m.hitstop }
+    b.stop = std.num.max(b.stop, pause)
+    b.parry_stop = 0
+    b.air_parry_stop = 0
+    if code > 0 {
+        a.stop = std.num.max(a.stop, pause)
+    } else if a.shot != 0 {
+        a.shot_stop = pause
+    }
+    clear_parry(mut b)
+    interrupt_throw(mut b)
+    interrupt_movement(mut b)
+    end_attack(mut b)
+    b.x = std.num.clamp(b.x + push * m.push, WALL_LEFT, WALL_RIGHT)
+    b.vx = push * (if blocked { m.guard_x } else { m.push_x })
+    if b.knockdown != FALLING { b.vy = if b.y > 0 { -3 } else { 0 } }
+    b.ttl = 0
+    if !blocked || m.guard_stop >= 0 || m.chip || m.chip_damage > 0 { b.trail_delay = 23 }
+    if blocked {
+        b.in_blockstun = 1
+        b.stun = m.blockstun + 1
+        b.pose = if b.crouch != 0 { 2 } else { 3 }
+        chip_hit(mut b, m)
+        return 2
+    }
+    if code < 0 && a.charges > 0 { b.vx = push * 2 }
+    damage_hit(mut a, mut b, m, false)
+    meter_gain(mut b, m.defender_meter)
+    b.in_blockstun = 0
+    b.stun = m.hitstun + 1
+    b.guard = 0
+    b.crouch = if b.last_posture == CROUCHING { 1 } else { 0 }
+    b.pose = 11
+    let launch = m.knockdown && (if code < 0 { a.charges == 0 } else { a.next_hit >= m.hits })
+    if launch || b.last_posture == AIRBORNE {
+        air_impact(mut b, m, overhead, false)
+    }
+    if launch {
+        b.vy = m.launch_y
+        b.vx = push * m.launch_x
+        knock_down(mut b, !m.is_super)
+    } else if b.last_posture == AIRBORNE {
+        if b.dizzy_pending > 0 {
+            knock_down(mut b, false)
+        } else if b.knockdown == 0 {
+            b.stun = b.reel
+        }
+    } else if b.crouch != 0 && !m.motion {
+        // Use the sampled strength even when a trade interrupted the move.
+        b.stun += std.num.clamp(a.priority - 1, 0, 2)
+    }
+    m.event
+}
+
+priv fn impact(mut g: Match, side: i32, code: i32, event: i32) {
+    let x = if side == 1 { g.cpu.x } else { g.p.x }
+    let y = if side == 1 { g.cpu.y } else { g.p.y }
+    let dir = if side == 1 { g.p.dir } else { g.cpu.dir }
+    g.spark_x = x - dir * 58
+    let book = if side == 1 { g.p.book } else { g.cpu.book }
+    let id = record_id(book, std.i32.abs(code))
+    let m = record_data(id)
+    g.spark_y = y + m.impact_y
+    if m.impact_y < 0 {
+        // Anchor feedback to the sampled overlap before authored pushback.
+        let source = if side == 1 { g.p.clone() } else { g.cpu.clone() }
+        let target = if side == 1 { g.cpu.clone() } else { g.p.clone() }
+        let tick = if code < 0 { record_data(id).first } else { source.pre_age - 1 }
+        let box = record_shape(id, tick)
+        if box.width > 0 {
+            source.x = source.pre_x
+            target.x = target.pre_x
+            let left = if code < 0 { source.sx - box.width / 2 } else { record_left(source, box) }
+            let low = if code < 0 { box.y } else { source.pre_y + box.y }
+            let body = RecordBox { x: -40, width: 80, height: target.pre_height }
+            if overlap(left, low, box.width, box.height, target.x - 40, target.pre_y, 80, body.height) == 0 {
+                body = record_hurt(target.pre_record, target.pre_age - 1)
+            }
+            let x0 = record_left(target, body)
+            let y0 = target.pre_y + body.y
+            g.spark_x = (std.num.max(left, x0) + std.num.min(left + box.width, x0 + body.width)) / 2
+            g.spark_y = (std.num.max(low, y0) + std.num.min(low + box.height, y0 + body.height)) / 2
+        }
+    }
+    g.event = event
+    let actor = if event == 8 || event == 9 { 3 - side } else { side }
+    emit_event(mut g, actor, event)
+    g.spark = 12
+}
+
+priv const FINISH_KO: i32 = 1
+priv const FINISH_TIMEOUT: i32 = 2
+priv const FINISH_DOUBLE_KO: i32 = 3
+priv const FINISH_TIED_TIME: i32 = 4
+
+// Adjudicate after both impacts, even on the last clock update. A KO
+// takes precedence over time. Compare exact HP before any round reset.
+priv fn round_over(mut g: Match) {
+    let ko = g.p.hp == 0 || g.cpu.hp == 0
+    let tied = g.p.hp == g.cpu.hp
+    g.finish_rule = if ko {
+        if tied { FINISH_DOUBLE_KO } else { FINISH_KO }
+    } else if tied { FINISH_TIED_TIME } else { FINISH_TIMEOUT }
+    g.finish_tick = g.sim_tick - 1
+    g.phase = 2
+    g.finish = 120
+    // Linear 12 leaves the arcade final-round tiebreak open. A draw
+    // awards neither player a win, even at 1–1. Play another round.
+    let winner: i32 = if tied { 0 } else if g.p.hp > g.cpu.hp { 1 } else { 2 }
+    g.winner = winner
+    if winner == 1 { g.p.wins += 1 }
+    if winner == 2 { g.cpu.wins += 1 }
+    emit_event(mut g, winner, 7)
+}
+
+priv fn intermission(mut g: Match) {
+    g.finish -= 1
+    if g.finish > 0 { return }
+    if g.p.wins == 2 || g.cpu.wins == 2 {
+        g.phase = 3
+        let winner = g.winner
+        emit_event(mut g, winner, 14)
+        return
+    }
+    // Rebuild the fighters so no motion, object or contact survives.
+    // Carry the whole meter in dots, including an incomplete stock.
+    let next = new_round(g.p, g.cpu)
+    next.p.wins = g.p.wins
+    next.cpu.wins = g.cpu.wins
+    next.p.art = g.p.art
+    next.cpu.art = g.cpu.art
+    next.p.meter = g.p.meter
+    next.cpu.meter = g.cpu.meter
+    next.phase = 1
+    next.round = g.round + 1
+    next.sim_tick = g.sim_tick
+    // The two-input path leaves the offline controller's state alone.
+    next.seed = g.seed
+    next.plan = g.plan
+    next.think = g.think
+    g = move next
+}
+
+@export("bs_step")
+pub fn simulate(mut g: Match, keys: i32) {
+    step(mut g, keys)
+}
+
+priv fn step(mut g: Match, keys: i32) {
+    let round = g.round
+    if start_tick(mut g, keys) {
+        // Observe P1 after command recognition, which can cancel a jump.
+        // Hold P2's previous mask during freeze without a new CPU decision.
+        let p2_mask = if g.freeze == 0 && g.cpu.stop == 0 { opponent(mut g) } else { g.cpu.previous }
+        resolve_tick(mut g, p2_mask)
+    } else if g.round != round {
+        g.plan = 0
+        g.think = 0
+    }
+}
+
+@export("bs_step2")
+pub fn simulate_two(mut g: Match, p1_mask: i32, p2_mask: i32) {
+    step_two(mut g, p1_mask, p2_mask)
+}
+
+priv fn step_two(mut g: Match, p1_mask: i32, p2_mask: i32) {
+    if start_tick(mut g, p1_mask) { resolve_tick(mut g, p2_mask) }
+}
+
+priv fn start_tick(mut g: Match, p1_mask: i32) -> bool {
+    if g.phase != 1 && g.phase != 2 { return false }
+    // sim_tick identifies the next input pair, even during freeze and the
+    // round break. Commands during the break never carry into a round.
+    g.sim_tick += 1
+    clear_events(mut g)
+    g.resolution = 0
+    clear_contact_trace(mut g.p)
+    clear_contact_trace(mut g.cpu)
+    g.spark = remaining(g.spark)
+    g.flash = remaining(g.flash)
+    if g.phase == 2 {
+        intermission(mut g)
+        return false
+    }
+    sample_player(mut g.p, p1_mask, g.freeze > 0)
+    true
+}
+
+priv fn sample_player(mut f: Fighter, mask: i32, flash: bool) {
+    f.record = record_id(f.book, f.attack)
+    read_input(mut f, mask, flash || f.stop > 0)
+    parry_input(mut f)
+    throw_input(mut f)
+}
+
+// Only the super flash suspends every object. Remember whether this update
+// was spent in stop even when it consumed the last unit of the counter.
+priv fn advance_player(mut f: Fighter, distance: i32) {
+    record_flight(mut f)
+    f.stopped = 0
+    if f.stop > 0 {
+        f.stopped = 1
+        f.stop -= 1
+        if f.stop == 0 {
+            f.parry_stop = 0
+            f.air_parry_stop = 0
+        }
+        return
+    }
+    f.action_ticks += 1
+    advance(mut f, distance)
+}
+
+priv fn resolve_tick(mut g: Match, p2_mask: i32) {
+    sample_player(mut g.cpu, p2_mask, g.freeze > 0)
+    if g.freeze > 0 {
+        // A super flash can exhaust protection without advancing the
+        // defender's action clock (provisional, Linear 16).
+        if g.flash > 0 {
+            g.p.protection = remaining(g.p.protection)
+            g.cpu.protection = remaining(g.cpu.protection)
+        }
+        g.freeze -= 1
+        return
+    }
+    if g.p.stop == 0 || g.cpu.stop == 0 {
+        g.frame += 1
+        if g.practice == 0 { g.ticks = remaining(g.ticks) }
+    }
+    let distance = std.i32.abs(g.p.x - g.cpu.x)
+    advance_player(mut g.p, distance)
+    advance_player(mut g.cpu, distance)
+    space(mut g.p, mut g.cpu)
+    resolve_throws(mut g)
+    let p_super = starts_super(g.p)
+    let cpu_super = starts_super(g.cpu)
+    if p_super || cpu_super {
+        g.flash = 21
+        g.freeze = 12
+        g.event = 5
+        if p_super { emit_event(mut g, 1, 5) }
+        if cpu_super { emit_event(mut g, 2, 5) }
+    }
+    if releases_shot(g.p) {
+        g.event = 6
+        emit_event(mut g, 1, 6)
+    }
+    if releases_shot(g.cpu) {
+        g.event = 6
+        emit_event(mut g, 2, 6)
+    }
+    // Record the bodies sampled by collision before immediate push
+    // or a change of posture. Preserve them throughout shared hitstop.
+    if g.p.stopped == 0 || g.cpu.stopped == 0 || g.p.shot != 0 || g.cpu.shot != 0 {
+        remember_body(mut g.p)
+        remember_body(mut g.cpu)
+    }
+    record_contacts(mut g)
+    if g.practice > 0 {
+        // Recorded trials may swap the two seats. Neither side gets an
+        // asymmetric refill in that mode, even after an action recovers.
+        if g.practice == 3 { return }
+        if record_refill(g.p.book) { g.p.meter = meter_capacity(g.p) }
+        if !throw_locked(g.cpu) && g.cpu.stun == 0 && g.cpu.dizzy == 0 && g.cpu.dizzy_pending == 0 && g.cpu.y == 0 {
+            g.cpu.hp = record_health(g.cpu.book)
+            g.cpu.trail = g.cpu.hp
+        }
+    } else if g.p.hp == 0 || g.cpu.hp == 0 || g.ticks == 0 {
+        round_over(mut g)
+    }
+}

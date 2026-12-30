@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "jin",
+  "playable": true,
+  "artStatus": "prototype",
+  "spacing": 188,
+  "trial": "LP → LK → Wave → Super",
+  "slot": 0
+}

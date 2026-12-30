@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Bloodsport • Midnight Rooftop</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+  <header>
+    <canvas width="622" height="68" id="title" aria-label="Bloodsport"></canvas>
+    <nav>
+      <button id="fighters" title="Select both fighters (B or controller Back)">Fighters</button>
+      <button id="swap" title="Switch fighters (Tab)"><svg viewBox="0 0 24 24"><path d="M2 7h18l-5-5m7 15H4l5 5"/></svg><span>Swap</span></button>
+      <button id="versus" title="Two local players (X)">Local VS</button>
+      <button id="drill" title="Practice with a dummy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v6m0 12v6M0 12h6m12 0h6"/></svg><span>Practice</span></button>
+      <button id="inspect" hidden aria-controls="lab" aria-expanded="false">Frame lab</button>
+      <button id="moves" title="Move list & frame data (M)"><svg viewBox="0 0 24 24"><path d="M2 5h3m3 0h14M2 12h3m3 0h14M2 19h3m3 0h14"/></svg><span>Move list</span></button>
+      <button id="controls" title="Remap controls (C)">Controls</button>
+      <button id="pause" hidden title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 3v18m10-18v18" stroke-width="5"/></svg></button>
+      <button id="effects" title="Toggle combat effects and camera shake" aria-label="Combat effects and camera shake" aria-pressed="true">FX</button>
+      <button id="sound" title="Toggle sound (V)" aria-label="Toggle sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 8 7 8m0-8-7 8"/></svg></button>
+      <button id="full" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path stroke-width="2.6" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+    </nav>
+  </header>
+  <section id="arena">
+    <canvas id="game" width="1280" height="720" aria-label="Midnight rooftop. Press Start to fight."></canvas>
+    <button id="start" aria-label="Start fight"></button>
+    <div id="overlay" hidden></div>
+  </section>
+  <aside id="lab" hidden aria-label="Practice frame inspector">
+    <div class="labTools">
+      <div class="labLine"><b id="simTick"></b><span id="freeze"></span><button id="dummy" title="Change dummy and reset"></button></div>
+      <div class="labLine">
+        <button id="run">Pause</button>
+        <button id="step" title="Advance one simulation tick">Step .</button>
+        <button id="reset">Reset R</button>
+        <button id="boxes" aria-pressed="false" title="Dashed hurt regions, solid attack regions">Boxes</button>
+      </div>
+      <div id="kits" class="labLine" role="group" aria-label="Practice move set">
+        <button>Selected pair</button><button>Sample gap</button>
+      </div>
+      <div id="trial"></div>
+      <div id="tape"></div>
+    </div>
+    <section id="playerView" aria-label="Player state and input history"></section>
+    <section id="dummyView" aria-label="Dummy state and input history"></section>
+    <div class="labLine labKey"><span>▸ Face · P/K light to heavy</span><span>Newest →</span></div>
+  </aside>
+  <footer id="hints"></footer>
+</main>
+<dialog id="bindings" aria-labelledby="bindingsTitle" class="panel">
+  <h1 id="bindingsTitle" tabindex="-1">Controls</h1>
+  <div class="selectors">
+    <label>Player<select id="player"><option value="0">P1</option><option value="1">P2 · Local VS</option></select></label>
+    <label>Controller port<select id="port"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label>
+    <label>Profile<select id="device"><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option><option value="fightstick">Fightstick</option></select></label>
+  </div>
+  <p id="connected"></p>
+  <div id="bindRows"></div>
+  <p id="bindingHelp" aria-live="polite"></p>
+  <p class="note">Hold back to guard or down-back to guard low. Test simultaneous inputs by holding them together.</p>
+  <div class="choices">
+    <button id="restore">Reset profile</button>
+    <button id="clearBind" hidden>Unbind</button>
+    <button id="cancelBind" hidden>Cancel</button>
+    <button id="done">Done</button>
+  </div>
+  <p class="note" id="saveState"></p>
+</dialog>
+<script type="module">/*GAME*/</script>
+</body>
+</html>

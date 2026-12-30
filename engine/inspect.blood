@@ -1,0 +1,38 @@
+namespace bloodsport
+
+// A read-only query on the current fighter, written to separate scratch
+// space. A displayed active box describes the run, even after its hit is
+// spent. Only the simulation tests hit consumption and invulnerability.
+@repr(C)
+@derive(Copy)
+pub struct Probe {
+    x: i32 = 0
+    y: i32 = 0
+    width: i32 = 0
+    height: i32 = 0
+    shot_y: i32 = 0
+    shot_width: i32 = 0
+    shot_height: i32 = 0
+}
+
+priv fn visible_attack(f: Fighter) -> RecordBox {
+    if f.throw_age == catch_frame(f) && (f.throw_phase == THROW_TRY || f.throw_candidate == 1) {
+        return record_shape(record_throw(f.book), f.throw_age - 1)
+    }
+    active_shape(f.pre_record, f.pre_age - 1, f.pre_y, f.pre_crouch, f.pre_proximity)
+}
+
+priv fn visible_shot(f: Fighter) -> RecordBox {
+    let code = if f.shot != 0 { f.shot } else { -f.shot_candidate }
+    if code <= 0 { return RecordBox {} }
+    let id = record_id(f.book, code)
+    record_shape(id, record_data(id).first)
+}
+
+@export("bs_probe")
+pub fn inspect_fighter(mut result: Probe, mut f: Fighter) {
+    let box = visible_attack(f)
+    let shot = visible_shot(f)
+    result = Probe { x: box.x, y: box.y, width: box.width, height: box.height,
+        shot_y: shot.y, shot_width: shot.width, shot_height: shot.height }
+}

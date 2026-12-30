@@ -1,0 +1,36 @@
+namespace bloodsport
+
+// Startup is the first active action frame, counting the attack start as 1.
+// Hitstop pauses action frames while simulation inputs continue at 60 Hz.
+priv const JAB: i32 = 1
+priv const KICK: i32 = 2
+priv const SWEEP: i32 = 3
+priv const WAVE: i32 = 4
+priv const RISE: i32 = 5
+priv const SPIN: i32 = 6
+priv const SUPER: i32 = 7
+
+@repr(C)
+@derive(Copy)
+pub struct Move {
+    startup: i32
+    active: i32
+    recovery: i32
+    damage: i32
+    reach: i32
+    hitstun: i32
+    blockstun: i32
+    hits: i32 = 1
+    interval: i32 = 0
+}
+
+// A compact view for the frame checks. Runtime dispatch reads the
+// complete timeline by record, including gaps and independent flight.
+priv fn move_data(id: i32, attack: i32) -> Move {
+    let index = record_id(roster_book(id), attack)
+    let m = record_data(index)
+    let box = record_shape(index, m.first)
+    Move { startup: m.first + 1, active: m.last - m.first,
+        recovery: m.duration - m.last, damage: m.damage, reach: box.x + box.width,
+        hitstun: m.hitstun, blockstun: m.blockstun, hits: m.hits, interval: m.interval }
+}

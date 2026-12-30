@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "fighters": [
+    {
+      "id": "sluice",
+      "name": "Sluice",
+      "health": 1000,
+      "meterCapacity": 100,
+      "movement": {
+        "walkForward": 7,
+        "walkBack": 5,
+        "dashForward": { "ticks": 17, "distance": 204 },
+        "dashBack": { "ticks": 14, "distance": 126 },
+        "jump": { "startup": 4, "airTicks": 36, "distance": 288, "landing": 4 }
+      },
+      "evidence": {
+        "note": "One long stride and a firm plant. Short retreats make it costly for the floodgate keeper to give up her line.",
+        "sourceRowIds": []
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "sluice.stop_palm",
+      "fighterId": "sluice",
+      "name": "Stop Palm",
+      "intent": "Keep the front heel planted and catch a closing elbow with a short open hand. A retreat takes the palm out of range.",
+      "input": { "command": "5LP", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 3 },
+        { "kind": "active", "from": 3, "to": 7, "hitIndex": 1, "shape": "palm" },
+        { "kind": "recovery", "from": 7, "to": 14 }
+      ],
+      "shapes": [
+        { "id": "palm", "x": 52, "y": 90, "width": 109, "height": 50 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "either", "parry": "either", "knockdown": false,
+        "damage": 36, "stun": 4, "hitstun": 11, "blockstun": 8,
+        "hitstop": 5, "push": 28, "hitAdvantage": 1
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 8, "guard": 3, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "brace_heel" },
+        { "tick": 3, "cel": "flat_hand", "sound": "glove_slap" },
+        { "tick": 7, "cel": "fold_wrist" }
+      ],
+      "evidence": {
+        "note": "A held palm covers the end of a rush. Its first active frame must precede the elbow to win cleanly.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "sluice.heel_brake",
+      "fighterId": "sluice",
+      "name": "Heel Brake",
+      "intent": "Sink onto the rear leg and slide the heel into a walk-in. Confirm a close hit into Spillway. A miss leaves the shin out.",
+      "input": { "command": "2MK", "posture": "crouching", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 6 },
+        { "kind": "active", "from": 6, "to": 11, "hitIndex": 1, "shape": "heel" },
+        { "kind": "recovery", "from": 11, "to": 29 }
+      ],
+      "shapes": [
+        { "id": "heel", "x": 58, "y": 9, "width": 183, "height": 38 }
+      ],
+      "hurt": { "from": 11, "to": 22, "x": 40, "y": 12, "width": 110, "height": 100 },
+      "projectile": null,
+      "outcomes": {
+        "guard": "low", "parry": "low", "knockdown": false,
+        "damage": 64, "stun": 8, "hitstun": 19, "blockstun": 17,
+        "hitstop": 9, "push": 20, "hitAdvantage": -3
+      },
+      "cancels": [
+        { "kind": "special", "target": "sluice.spillway", "outcome": "hit", "hitIndex": 1, "from": 7, "to": 14 }
+      ],
+      "resources": { "cost": 0, "whiff": 0, "hit": 12, "guard": 4, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "close_high_hand", "sound": "leather_creak" },
+        { "tick": 3, "cel": "sink_rear_knee" },
+        { "tick": 6, "cel": "heel_slide", "sound": "boot_scrape" },
+        { "tick": 11, "cel": "shin_exposed" },
+        { "tick": 22, "cel": "heel_tucked" }
+      ],
+      "evidence": {
+        "note": "Long active coverage commits the keeper to a slow recovery. A delayed approach can punish the exposed leg.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "sluice.lock_turn",
+      "fighterId": "sluice",
+      "name": "Lock Turn",
+      "intent": "Catch a grounded guard by the sleeve and turn the hip to cast the opponent back toward the heel's reach.",
+      "input": { "command": "LP+LK", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 2 },
+        { "kind": "active", "from": 2, "to": 3, "hitIndex": 1, "shape": "grip" },
+        { "kind": "recovery", "from": 3, "to": 24 }
+      ],
+      "shapes": [
+        { "id": "grip", "x": 40, "y": 72, "width": 82, "height": 67 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "none", "parry": "none", "knockdown": true,
+        "damage": 104, "stun": 12, "hitstun": 30, "blockstun": 0,
+        "hitstop": 5, "push": 110, "hitAdvantage": "unknown"
+      },
+      "mechanics": { "version": 1, "defenderMeter": 12 },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 12, "guard": 0, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "hook_thumb" },
+        { "tick": 2, "cel": "clamp_sleeve", "sound": "cuff_snap" },
+        { "tick": 3, "cel": "turn_hip" },
+        { "tick": 14, "cel": "unwind_coat" }
+      ],
+      "evidence": {
+        "note": "Standard standing throw attempt with one catch tick. The grip limits reach so an empty attempt still pays the full recovery. Wakeup timing remains separate.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "sluice.gate_lift",
+      "fighterId": "sluice",
+      "name": "Gate Lift",
+      "intent": "Drive the forearm up in front of the shoulder to intercept a jump. The inside gap leaves a deep jump unanswered.",
+      "input": { "command": "2HP", "posture": "crouching", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 5 },
+        { "kind": "active", "from": 5, "to": 9, "hitIndex": 1, "shape": "forearm" },
+        { "kind": "recovery", "from": 9, "to": 25 }
+      ],
+      "shapes": [
+        { "id": "forearm", "x": 112, "y": 152, "width": 46, "height": 179 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "either", "parry": "high", "knockdown": false,
+        "damage": 88, "stun": 11, "hitstun": 18, "blockstun": 11,
+        "hitstop": 8, "push": 38, "hitAdvantage": -1
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 14, "guard": 5, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "load_forearm" },
+        { "tick": 5, "cel": "lift_crossbar", "sound": "bracer_clang" },
+        { "tick": 9, "cel": "elbow_high" },
+        { "tick": 17, "cel": "drop_shoulder" }
+      ],
+      "evidence": {
+        "note": "The leading edge is high enough for a grounded crouch to pass under it. Only the lane ahead of the shoulder covers an airborne opponent.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "sluice.spillway",
+      "fighterId": "sluice",
+      "name": "Spillway",
+      "intent": "Vent a slow pressure wave from the open palm. Drive a nearby opponent away or walk behind the wave after a distant release.",
+      "input": { "command": "236LP", "posture": "standing", "states": ["neutral", "cancel"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 9 },
+        { "kind": "release", "from": 9, "to": 10, "hitIndex": 1, "shape": "crest" },
+        { "kind": "recovery", "from": 10, "to": 22 }
+      ],
+      "shapes": [
+        { "id": "crest", "x": 68, "y": 57, "width": 48, "height": 79 }
+      ],
+      "projectile": { "speed": 10, "lifetime": 96 },
+      "outcomes": {
+        "guard": "either", "parry": "either", "knockdown": false,
+        "damage": 72, "stun": 7, "hitstun": 17, "blockstun": 10,
+        "hitstop": 6, "push": 80, "hitAdvantage": "unknown"
+      },
+      "cancels": [],
+      "resources": { "cost": 0, "whiff": 0, "hit": 9, "guard": 4, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "cup_hands", "sound": "valve_hiss" },
+        { "tick": 5, "cel": "wind_wheel" },
+        { "tick": 9, "cel": "vent_palm", "sound": "water_hammer" },
+        { "tick": 10, "cel": "coat_billows" },
+        { "tick": 16, "cel": "reset_palm" }
+      ],
+      "evidence": {
+        "note": "The wave covers a pushed close target before early guard. Travel to a pushed heel-tip target outlasts hitstun and the caster's recovery.",
+        "sourceRowIds": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+namespace bloodsport
+
+test "close and far normals lock on start and trade the last pixel of reach" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        let sign = g.p.dir
+        let away = if sign == 1 { RIGHT } else { LEFT }
+        // Both choices use the distance before either player moves.
+        g.p.x = g.cpu.x - 199 * sign
+        let close = g.clone()
+        movement_step(mut close, LP, away)
+        assert close.p.proximity == 1
+        movement_frames(mut close, 0, away, 4)
+        assert close.p.proximity == 1 && close.p.candidate == 0
+        g.p.x = g.cpu.x - 200 * sign
+        let far = g.clone()
+        movement_step(mut far, LP, 0)
+        assert far.p.proximity == 2
+        for miss in 0..2 {
+            let tip = g.clone()
+            tip.p.x = tip.cpu.x - (217 + miss.to_i32()) * sign
+            movement_step(mut tip, LP, 0)
+            movement_frames(mut tip, 0, 0, 4)
+            assert tip.p.proximity == 2
+            if miss == 0 {
+                assert tip.p.candidate == JAB && tip.p.result == 1 && tip.resolution == 1
+                assert tip.cpu.hp == 948
+            } else {
+                assert tip.p.candidate == 0 && tip.resolution == 0 && tip.cpu.hp == 1000
+            }
+        }
+    }
+}
+
+test "throw range samples eligible bodies once without applying throw damage" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        let sign = g.p.dir
+        g.p.x = g.cpu.x - 165 * sign
+        let miss = g.clone()
+        miss.p.x -= sign
+        movement_step(mut miss, THROW_KEYS, 0)
+        for t in 0..2 { movement_step(mut miss, 0, 0) }
+        assert miss.cpu.throwable == 1 && miss.p.throw_candidate == 0
+        movement_step(mut g, THROW_KEYS, DOWN)
+        assert g.cpu.throwable == 1 && g.p.throw_candidate == 0
+        for t in 0..2 { movement_step(mut g, 0, DOWN) }
+        assert g.cpu.throwable == 0 && g.p.throw_candidate == 1 && g.cpu.hp == 1000
+        movement_step(mut g, THROW_KEYS, DOWN)
+        assert g.p.throw_candidate == 0 && g.p.throw_phase == THROW_HOLD
+    }
+}
+
+test "only connecting grounded attacks compete by rank in both seat orders" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        g.p.x = g.cpu.x - 190 * g.p.dir
+        for strength in 1..4 {
+            let trial = g.clone()
+            let key = if strength == 1 { LP } else if strength == 2 { MP } else { HP }
+            movement_step(mut trial, key, 0)
+            movement_step(mut trial, 0, MP)
+            movement_frames(mut trial, 0, 0, 3)
+            assert trial.p.candidate == JAB && trial.cpu.candidate == JAB
+            assert trial.p.priority == strength.to_i32() && trial.cpu.priority == 2
+            assert trial.resolution == (if strength == 2 { 2 } else { 3 })
+            assert trial.p.hp == (if strength > 2 { 1000 } else { 955 })
+            assert trial.cpu.hp == (if strength < 2 { 1000 } else { 948 })
+        }
+        // A high-rank jab cannot erase a low-rank kick outside jab range.
+        g.p.x = g.cpu.x - 230 * g.p.dir
+        movement_step(mut g, 0, LK)
+        movement_frames(mut g, 0, 0, 2)
+        movement_step(mut g, HP, 0)
+        movement_frames(mut g, 0, 0, 4)
+        assert g.p.candidate == 0 && g.cpu.candidate == KICK && g.resolution == 1
+        assert g.p.hp == 922 && g.cpu.hp == 1000
+    }
+}
+
+test "projectiles keep their own candidate on a simultaneous normal hit" {
+    let g = facing_pair(false)
+    g.p.x = g.cpu.x - 195
+    g.p.shot = WAVE
+    g.p.charges = 1
+    g.p.sx = g.cpu.x - 90
+    g.p.speed = 12
+    g.cpu.attack = JAB
+    g.cpu.strength = 3
+    g.cpu.age = 3
+    movement_step(mut g, 0, 0)
+    assert g.p.candidate == -WAVE && g.cpu.candidate == JAB
+    assert g.resolution == 4 && g.p.result == 3 && g.cpu.result == 1
+    assert g.p.hp == 955 && g.cpu.hp == 892 && g.p.shot == 0
+    assert g.p.stop == 6 && g.cpu.stop == 6 && g.event == 3
+}
+
+test "one owner samples both a shot and a normal before choosing an impact" {
+    let g = facing_pair(false)
+    g.p.x = g.cpu.x - 194
+    g.p.shot = WAVE
+    g.p.charges = 1
+    g.p.sx = g.cpu.x - 84
+    g.p.attack = JAB
+    g.p.age = 4
+    let immune = g.clone()
+    movement_step(mut immune, 0, UP | SPECIAL)
+    assert immune.cpu.hittable == 0 && immune.cpu.throwable == 0
+    assert immune.p.candidate == 0 && immune.p.shot == WAVE
+    movement_step(mut g, 0, 0)
+    assert g.p.melee_candidate == JAB && g.p.shot_candidate == -WAVE
+    assert g.p.candidate == -WAVE && g.cpu.hp == 892 && g.p.shot == 0
+}
+
+test "the last hitstun update can guard a normal, special or shot but not a direct super" {
+    for side in 0..2 {
+        for kind in 0..5 {
+            for offset in 0..3 {
+                let g = facing_pair(side == 1)
+                g.p.x = g.cpu.x - g.p.dir * 166
+                let back = if g.cpu.dir < 0 { RIGHT } else { LEFT }
+                let code = match kind { 0 => JAB, 1 => SPIN, 2 => -WAVE, 3 => -SUPER, _ => SUPER }
+                if code < 0 {
+                    g.p.shot = -code
+                    g.p.sx = g.cpu.x
+                    g.p.charges = 1
+                } else {
+                    g.p.id = 1
+                    g.cpu.id = 0
+                    g.p.book = roster_book(1)
+                    g.cpu.book = roster_book(0)
+                    g.p.attack = code
+                    g.p.age = move_data(1, code).startup - 1
+                }
+                g.cpu.stun = 3 - offset.to_i32()
+                movement_step(mut g, 0, back)
+                assert g.p.candidate == code
+                let blocked = offset == 2 || (offset == 1 && code != SUPER)
+                assert (g.p.result == 2) == blocked && (g.cpu.in_blockstun == 1) == blocked
+            }
+        }
+    }
+}
+
+test "parry uses the heavy strike before a simultaneous shot interrupts it in either seat" {
+    let g = facing_pair(false)
+    g.p.x = g.cpu.x - 188
+    g.p.shot = WAVE
+    g.p.sx = g.cpu.x
+    g.p.speed = 12
+    g.p.charges = 1
+    g.cpu.attack = KICK
+    g.cpu.age = 7
+    g.cpu.strength = 3
+    let low = g.clone()
+    movement_step(mut low, DOWN, 0)
+    assert low.p.hp == 903 && low.cpu.hp == 892 && low.cpu.result == 1
+    movement_step(mut g, RIGHT, 0)
+    assert g.resolution == 4 && g.p.result == 3 && g.cpu.result == 8
+    assert g.cpu.stop == 18 && g.cpu.attack == 0 && g.p.stop == 16
+}
+
+test "a descending jump kick must be guarded standing on either side" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        g.p.x = g.cpu.x - g.p.dir * 188
+        let back = if g.cpu.dir < 0 { RIGHT } else { LEFT }
+        let low = g.clone()
+        for t in 0..40 {
+            let key = if t == 0 { UP } else if t == 31 { LK } else { 0 }
+            movement_step(mut g, key, if t >= 36 { back } else { 0 })
+            movement_step(mut low, key, back | DOWN)
+        }
+        assert g.p.y > 0 && g.cpu.hp == 1000 && g.cpu.in_blockstun == 1
+        assert low.p.y > 0 && low.cpu.hp < 1000 && low.cpu.in_blockstun == 0
+    }
+}
+
+test "a missed crouch tech stays low and jabs a crouching opponent" {
+    for side in 0..2 {
+        let g = facing_pair(side == 1)
+        g.p.x = g.cpu.x - g.p.dir * 188
+        let back = if g.p.dir == 1 { LEFT } else { RIGHT }
+        let away = if g.p.dir == 1 { RIGHT } else { LEFT }
+        movement_step(mut g, DOWN | back | THROW_KEYS, DOWN | away)
+        assert g.p.attack == JAB && g.p.crouch == 1
+        movement_frames(mut g, 0, DOWN | away, 4)
+        assert g.p.crouch == 1 && g.p.result == 2 && g.cpu.crouch == 1
+        movement_frames(mut g, 0, 0, 15)
+        assert g.p.attack == 0 && g.p.crouch == 0
+    }
+}
+
+test "low guard works on the final tick of grounded parry stop" {
+    for stop in 0..3 {
+        let g = facing_pair(false)
+        g.p.x = g.cpu.x - 188
+        g.p.attack = SWEEP
+        g.p.age = 9
+        g.p.strength = 1
+        g.cpu.stop = stop.to_i32()
+        g.cpu.parry_stop = if stop > 0 { 1 } else { 0 }
+        movement_step(mut g, 0, RIGHT | DOWN)
+        assert g.p.result == 2 && g.cpu.crouch == 1 && g.cpu.hp == 1000
+    }
+}
+
+test "throw overlays touch the same last target pixel as the prototype catch" {
+    for side in 0..2 {
+        for d in 165..167 {
+            let g = facing_pair(side == 1)
+            g.p.x = g.cpu.x - g.p.dir * d.to_i32()
+            movement_step(mut g, THROW_KEYS, 0)
+            movement_frames(mut g, 0, 0, 2)
+            let box = visible_attack(g.p)
+            let x = if g.p.dir == 1 { g.p.x } else { g.p.x - box.width }
+            assert intersects_body(x, 0, box.width, box.height, g.cpu) == (d == 165)
+            assert (g.p.throw_candidate == 1) == (d == 165)
+        }
+    }
+}
+
+test "an interrupted record preserves the vulnerable shin and both trade boxes for inspection" {
+    for side in 0..2 {
+        let g = record_pair(4, 300, side == 1)
+        movement_step(mut g, DOWN | MK, 0)
+        let heel = g.p.record
+        assert heel != 0
+        movement_frames(mut g, 0, 0, 7)
+        movement_step(mut g, 0, LP)
+        movement_frames(mut g, 0, 0, 3)
+        assert g.p.record == 0 && g.p.pre_record == heel && g.p.pre_age == 12
+        assert g.cpu.result == 1 && g.spark_y == 101
+        let dx = (g.spark_x - g.p.pre_x) * g.p.dir
+        assert dx >= 139 && dx < 150
+        let trade = record_pair(4, 150, side == 1)
+        movement_step(mut trade, LP, LP)
+        movement_frames(mut trade, 0, 0, 3)
+        assert trade.p.record == 0 && trade.cpu.record == 0
+        assert visible_attack(trade.p).width == 109 && visible_attack(trade.cpu).width == 109
+    }
+}

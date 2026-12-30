@@ -1,0 +1,335 @@
+namespace bloodsport
+
+// Record handles in the test build. Host tests also resolve qualified IDs.
+priv const HEEL_BRAKE: i32 = 27
+priv const SPILLWAY: i32 = 30
+priv const MATCHSTEP: i32 = 31
+priv const FLINT_JAB: i32 = 32
+priv const RISING_KNEE: i32 = 34
+priv const LANTERN_SPARK: i32 = 36
+priv const HEEL_DROP: i32 = 37
+
+// movement_step replays both masks with the fighters exchanged and
+// compares every Fighter field. Disable Practice's asymmetric refills.
+priv fn record_pair(book: i32, distance: i32, reverse: bool) -> Match {
+    let g = opening(0)
+    g.phase = 1
+    g.p.book = book
+    g.cpu.book = book
+    let dir: i32 = if reverse { -1 } else { 1 }
+    g.p.dir = dir
+    g.p.side = dir
+    g.cpu.dir = -dir
+    g.cpu.side = -dir
+    g.p.x = 640 - dir * (distance / 2)
+    g.cpu.x = g.p.x + dir * distance
+    move g
+}
+
+priv fn record_heel(mut g: Match, response: i32) {
+    let front = if g.p.dir > 0 { RIGHT } else { LEFT }
+    movement_step(mut g, DOWN | MK, 0)
+    movement_frames(mut g, 0, 0, 3)
+    movement_step(mut g, DOWN, 0)
+    movement_step(mut g, DOWN | front, 0)
+    assert g.p.age == 6 && g.p.record == HEEL_BRAKE && g.p.run == 0
+    movement_step(mut g, front | LP, response)
+    assert g.p.age == 7 && g.p.run == 1 && g.p.buffer == SPILLWAY && g.p.ttl == 1
+}
+
+test "record Heel Brake recognizes identical Spillway inputs but only the hit confirms" {
+    for s in 0..2 {
+        let front = if s == 0 { RIGHT } else { LEFT }
+        for trial in 0..4 {
+            let g = record_pair(4, if trial == 3 { 281 } else { 150 }, s != 0)
+            let response = if trial == 1 { DOWN | front } else if trial == 2 { DOWN } else { 0 }
+            record_heel(mut g, response)
+            let outcome: i32 = match trial { 0 => 1, 1 => 2, 2 => 8, _ => 0 }
+            assert g.p.outcome == outcome && g.p.result == outcome
+            assert g.p.legal == (if trial == 0 { SPILLWAY } else { 0 })
+            let delay: i32 = match trial { 0 => 9, 1 => 9, 2 => 19, _ => 0 }
+            assert g.p.stop == delay
+            movement_frames(mut g, 0, front, delay)
+            assert g.p.age == 7 && g.p.ttl == 1
+            movement_step(mut g, 0, front)
+            if trial == 0 {
+                assert g.p.record == SPILLWAY && g.p.age == 1 && g.p.combo == 1
+                movement_frames(mut g, 0, front, 9)
+                assert g.p.shot == RECORD_BASE + SPILLWAY && g.p.shot_ticks == 0 && g.p.run == 1
+                movement_step(mut g, 0, front)
+                assert g.p.shot_ticks == 1 && g.p.result == 0
+                movement_step(mut g, 0, front)
+                assert g.p.age == 12 && g.p.shot_ticks == 2 && g.p.shot_candidate == -(RECORD_BASE + SPILLWAY)
+                assert g.p.shot == 0 && g.p.combo == 2 && g.p.damage == 136
+                assert g.cpu.stop == 6 && g.p.stop == 0 && g.p.meter == 21
+            } else {
+                assert g.p.record == HEEL_BRAKE && g.p.age == 8 && g.p.ttl == 0
+                movement_frames(mut g, 0, 0, 21)
+                assert g.p.age == 29 && g.p.shot == 0 && g.p.legal == 0
+                movement_step(mut g, 0, 0)
+                assert g.p.record == 0 && g.p.attack == 0 && g.p.combo == 0
+            }
+        }
+    }
+}
+
+test "record flight after Heel Brake hits through 215 and is guardable at 216" {
+    for s in 0..2 {
+        for d in 215..217 {
+            let g = record_pair(4, d.to_i32(), s != 0)
+            let front = if s == 0 { RIGHT } else { LEFT }
+            record_heel(mut g, 0)
+            movement_frames(mut g, 0, front, 9 + 17)
+            assert g.p.shot != 0 && g.p.shot_ticks == 7
+            if d == 216 {
+                movement_step(mut g, 0, front)
+                assert g.p.shot != 0 && g.p.shot_ticks == 8
+            }
+            movement_step(mut g, 0, front)
+            assert g.p.result == (if d == 215 { 1 } else { 2 })
+            assert g.p.combo == (if d == 215 { 2 } else { 1 })
+        }
+    }
+}
+
+test "record Matchstep link last success F27 first guard F28 and jab hit into Rising Knee" {
+    for s in 0..2 {
+        let front = if s == 0 { RIGHT } else { LEFT }
+        let g = record_pair(5, 240, s != 0)
+        movement_step(mut g, DOWN, 0)
+        movement_step(mut g, DOWN | front, 0)
+        movement_step(mut g, front | MK, 0)
+        movement_frames(mut g, 0, 0, 9)
+        assert g.p.record == MATCHSTEP && g.p.age == 10 && g.p.stop == 6
+        assert std.i32.abs(g.p.x - g.cpu.x) == 150 && g.p.legal == 0
+        movement_frames(mut g, 0, front, 6 + 14)
+        let early = g.clone()
+        movement_step(mut early, LP, front)
+        movement_step(mut early, 0, front)
+        assert early.p.record == 0
+        movement_step(mut g, 0, front)
+        assert g.p.age == 25
+        for delay in 0..3 {
+            let trial = g.clone()
+            movement_frames(mut trial, 0, front, delay.to_i32())
+            movement_step(mut trial, LP, front)
+            movement_frames(mut trial, 0, front, 2)
+            assert trial.p.record == FLINT_JAB && trial.p.age == 3 && trial.p.stop == 4
+            if delay == 2 {
+                assert trial.p.result == 2 && trial.p.legal == 0 && trial.p.combo == 1
+            } else {
+                assert trial.p.result == 1 && trial.p.legal == RISING_KNEE && trial.p.combo == 2
+                movement_step(mut trial, front, front)
+                movement_step(mut trial, DOWN, front)
+                movement_step(mut trial, DOWN | front | LK, front)
+                movement_frames(mut trial, 0, front, 6)
+                assert trial.p.record == RISING_KNEE && trial.p.age == 5 && trial.p.stop == 7
+                assert trial.p.combo == 3 && trial.p.damage == 174 && trial.cpu.knockdown == FALLING
+            }
+        }
+    }
+}
+
+test "record Skip gap never reuses hit one and only second hit ticks 11 through 13 chain" {
+    for s in 0..2 {
+        let g = record_pair(1, 112, s != 0)
+        movement_step(mut g, MP, 0)
+        movement_frames(mut g, 0, 0, 5)
+        assert g.p.record == 2 && g.p.run == 1 && g.p.legal == 0 && g.p.combo == 1
+        movement_step(mut g, DOWN | LK, 0)
+        movement_frames(mut g, 0, 0, 3)
+        assert g.p.age == 7 && g.p.run == 1 && g.p.combo == 1
+        for _ in 0..3 {
+            movement_step(mut g, 0, 0)
+            assert g.p.run == 0 && g.p.outcome == 0 && g.p.legal == 0 && g.p.record == 2
+        }
+        movement_step(mut g, 0, 0)
+        assert g.p.age == 11 && g.p.run == 2 && g.p.legal == 1 && g.p.combo == 2
+        movement_frames(mut g, 0, 0, 3)
+        for delay in 0..4 {
+            let trial = g.clone()
+            movement_frames(mut trial, 0, 0, delay.to_i32())
+            assert trial.p.legal == (if delay < 3 { 1 } else { 0 })
+            movement_step(mut trial, DOWN | LK, 0)
+            if delay < 3 {
+                assert trial.p.record == 1 && trial.p.age == 1 && trial.p.legal == 0
+                movement_frames(mut trial, 0, 0, 4)
+                assert trial.p.combo == 3 && trial.p.damage == 88
+            } else {
+                assert trial.p.record == 2 && trial.p.age == 15
+                movement_frames(mut trial, 0, 0, 9)
+                assert trial.p.record == 0 && trial.p.combo == 2
+            }
+        }
+    }
+}
+
+test "record proximity excludes 128 and hit credit precedes the cost gate" {
+    for d in 127..129 {
+        let probe = record_pair(1, d.to_i32(), false)
+        movement_step(mut probe, MP, 0)
+        assert probe.p.record == (if d == 127 { 2 } else { 0 })
+    }
+    for meter in 14..16 {
+        let g = record_pair(1, 112, false)
+        g.p.meter = meter.to_i32()
+        movement_step(mut g, DOWN | LK, 0)
+        movement_step(mut g, 0, 0)
+        movement_step(mut g, DOWN, 0)
+        movement_step(mut g, DOWN | RIGHT, 0)
+        movement_step(mut g, RIGHT | HP, 0)
+        assert g.p.buffer == 3 && g.p.meter == meter.to_i32() + 10
+        assert g.p.legal == (if meter == 15 { 3 } else { 0 })
+        movement_frames(mut g, 0, 0, 5)
+        assert g.p.record == (if meter == 15 { 3 } else { 1 })
+        assert g.p.meter == (if meter == 15 { 0 } else { 24 })
+    }
+}
+
+test "record negative edge starts Wick Spark and its independent last flight tick is 18" {
+    for s in 0..2 {
+        let front = if s == 0 { RIGHT } else { LEFT }
+        for d in 344..346 {
+            let g = record_pair(5, d.to_i32(), s != 0)
+            movement_step(mut g, DOWN | LP, 0)
+            movement_step(mut g, DOWN | front | LP, 0)
+            movement_step(mut g, front, 0)
+            assert g.p.record == LANTERN_SPARK && held(g.p.released, LP)
+            movement_frames(mut g, 0, 0, 12)
+            assert g.p.shot == RECORD_BASE + LANTERN_SPARK && g.p.shot_ticks == 0
+            movement_frames(mut g, 0, 0, 17)
+            assert g.p.record == 0 && g.p.shot == RECORD_BASE + LANTERN_SPARK && g.p.meter == 0
+            movement_step(mut g, 0, 0)
+            assert g.p.shot_ticks == 18 && g.p.outcome == 0
+            if d == 344 {
+                assert g.p.shot == 0 && g.p.result == 1 && g.p.meter == 9
+            } else {
+                assert g.p.shot == RECORD_BASE + LANTERN_SPARK && g.p.result == 0
+                movement_step(mut g, 0, 0)
+                assert g.p.shot == 0 && g.p.result == 0 && g.p.meter == 1
+            }
+        }
+    }
+}
+
+test "record shapes use posture and equal trades interrupt both starters" {
+    for s in 0..2 {
+        let front = if s == 0 { RIGHT } else { LEFT }
+        let g = record_pair(4, 150, s != 0)
+        let stand = g.clone()
+        let crouch = g.clone()
+        movement_step(mut stand, DOWN | HP, 0)
+        movement_frames(mut stand, 0, 0, 5)
+        assert stand.p.result == 1 && stand.p.damage == 88
+        movement_step(mut crouch, DOWN | HP, DOWN | front)
+        movement_frames(mut crouch, 0, DOWN | front, 8)
+        assert crouch.cpu.hp == 1000 && crouch.p.outcome == 0
+        movement_step(mut g, LP, LP)
+        movement_frames(mut g, 0, 0, 3)
+        assert g.resolution == 2 && g.p.hp == 964 && g.cpu.hp == 964
+        assert g.p.record == 0 && g.cpu.record == 0 && g.p.legal == 0 && g.cpu.legal == 0
+
+        let overhead = record_pair(5, 150, s != 0)
+        movement_step(mut overhead, MP | MK, DOWN | front)
+        movement_frames(mut overhead, 0, DOWN | front, 15)
+        assert overhead.p.record == HEEL_DROP && overhead.p.result == 1
+    }
+}
+
+test "recorded trials retain earned meter and lost health through recovery in either seat" {
+    let g = opening(0)
+    pair_start(mut g, 0, 2, 4, 150)
+    assert g.p.meter == 0 && g.cpu.meter == 0 && g.practice == 3
+    movement_step(mut g, LP, 0)
+    movement_frames(mut g, 0, 0, 40)
+    assert g.cpu.hp == 948 && g.cpu.stun == 0 && g.p.meter == 18
+    movement_step(mut g, 0, LP)
+    movement_frames(mut g, 0, 0, 40)
+    assert g.p.hp == 964 && g.p.stun == 0 && g.cpu.meter == 20
+}
+
+test "shot clash cores use authored widths and preserve a stronger shot" {
+    let base = opening(0)
+    pair_start(mut base, 0, 1, 1, 0)
+    base.p.shot = SUPER
+    base.p.charges = 5
+    base.p.sx = 550
+    base.cpu.shot = WAVE
+    base.cpu.charges = 1
+    for gap in 63..65 {
+        let g = base.clone()
+        g.cpu.sx = 550 + gap.to_i32()
+        movement_step(mut g, 0, 0)
+        assert g.p.shot == SUPER && g.p.charges == 5
+        if gap == 63 {
+            assert g.cpu.shot == 0 && g.event == 2 && g.spark_y == 132
+        } else {
+            assert g.cpu.shot == WAVE && g.event == 0
+        }
+    }
+}
+
+test "mixed packages retain both players through a round change" {
+    let g = opening(0)
+    pair_start(mut g, 3, 2, 1, 0)
+    g.cpu.hp = 800
+    g.ticks = 1
+    repeat_input(mut g, 0, 0, 121)
+    assert g.round == 2 && g.p.wins == 1 && g.cpu.hp == 1000
+    assert g.p.id == 3 && g.p.book == 5 && g.cpu.id == 2 && g.cpu.book == 4
+    step_two(mut g, LP, DOWN | MK)
+    assert g.p.record == FLINT_JAB && g.cpu.record == HEEL_BRAKE
+}
+
+test "normal strength uses the authored button family regardless of action number" {
+    let g = drill(0)
+    let punch = record_data(record_id(g.p.book, JAB))
+    let kick = record_data(record_id(g.p.book, KICK))
+    let sweep = record_data(record_id(g.p.book, SWEEP))
+    let shot = record_data(record_id(g.p.book, WAVE))
+    for n in 0..8 {
+        punch.code = n.to_i32()
+        kick.code = n.to_i32()
+        sweep.code = n.to_i32()
+        shot.code = n.to_i32()
+        assert normal_strength(punch, MP | HK) == 2
+        assert normal_strength(kick, HP | LK) == 1
+        assert normal_strength(sweep, HP | MK | HK) == 3
+        assert normal_strength(shot, HP | HK) == 0
+    }
+}
+
+test "a live shot skips only the unavailable cancel and later requested targets still execute" {
+    let g = drill(0)
+    let book = g.p.book
+    g.p.shot = WAVE
+    g.p.sx = 20
+    g.p.charges = 1
+    step_two(mut g, LK, 0)
+    repeat_input(mut g, 0, 0, 8)
+    assert g.p.contact == 1 && g.p.shot == WAVE
+    assert record_target(g.p, 188, record_id(book, WAVE)) == 0
+    assert g.p.legal == record_id(book, RISE)
+    assert record_target(g.p, 188, record_id(book, SPIN)) == record_id(book, SPIN)
+    step_two(mut g, SPECIAL | LEFT, 0)
+    let stop = g.p.stop
+    repeat_input(mut g, 0, 0, stop + 1)
+    assert g.p.record == record_id(book, SPIN)
+}
+
+test "a CPU confirms a package normal into its declared motion in either direction" {
+    for side in 0..2 {
+        for book in 4..6 {
+            let g = record_pair(book.to_i32(), 150, side == 1)
+            let target: i32 = if book == 4 { SPILLWAY } else { RISING_KNEE }
+            step_two(mut g, 0, if book == 4 { DOWN | MK } else { LP })
+            repeat_input(mut g, 0, 0, if book == 4 { 6 } else { 2 })
+            assert g.cpu.legal == target && g.cpu.stop > 0
+            let stop = g.cpu.stop
+            repeat_input(mut g, 0, 0, stop)
+            g.seed = 0
+            step(mut g, 0)
+            assert g.cpu.record == target && g.cpu.age == 1
+        }
+    }
+}

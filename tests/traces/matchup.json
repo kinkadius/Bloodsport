@@ -1,0 +1,1250 @@
+{
+  "wasm_sha256": "a4c2b236e33b45afa002291871718816d14e15af15c61e658f953eb578e2c92c",
+  "mode": 4,
+  "inputs": ["repeat","P1","P2"],
+  "log": ["tick","move","frame","event","attackerX","targetX","combo","damage","targetHP","cancel","defenderParry"],
+  "trials": [
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-hit",
+      "gap": 144,
+      "inputs": [
+        [1,8200,0],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,568,712,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,568,732,1,64,936,"sluice.spillway",0],
+        [20,"sluice.heel_brake",12,0,568,732,1,64,936,"sluice.spillway",0],
+        [22,"sluice.heel_brake",14,0,568,732,1,64,936,null,0],
+        [38,null,0,0,568,732,1,64,936,null,0],
+        [54,null,0,0,568,732,1,64,936,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-guard",
+      "gap": 144,
+      "inputs": [
+        [1,8200,10],
+        [54,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,568,712,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,568,732,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,568,732,0,0,1000,null,0],
+        [38,null,0,0,568,732,0,0,1000,null,0],
+        [54,null,0,0,568,732,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-parry",
+      "gap": 144,
+      "inputs": [
+        [1,8200,0],
+        [5,0,0],
+        [1,0,8],
+        [48,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"sluice.heel_brake",1,0,568,712,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,8,568,712,0,0,1000,null,0],
+        [30,"sluice.heel_brake",12,0,568,712,0,0,1000,null,0],
+        [48,null,0,0,568,712,0,0,1000,null,0],
+        [54,null,0,0,568,712,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "throw-vs-parry",
+      "gap": 144,
+      "inputs": [
+        [1,48,0],
+        [1,0,0],
+        [1,0,1],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"sluice.lock_turn",1,0,568,712,0,0,1000,null,0],
+        [2,"sluice.lock_turn",3,10,568,700,0,0,1000,null,0],
+        [8,"sluice.lock_turn",9,12,568,810,1,104,896,null,0],
+        [29,null,0,0,568,810,1,104,896,null,0],
+        [54,null,0,0,568,810,1,104,896,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "confirm-hit",
+      "gap": 144,
+      "inputs": [
+        [1,8200,0],
+        [6,0,0],
+        [1,8,2],
+        [1,10,2],
+        [1,18,2],
+        [45,0,2]
+      ],
+      "events": [1,6,1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,568,712,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,568,732,1,64,936,"sluice.spillway",0],
+        [16,"sluice.spillway",1,0,568,732,1,64,936,null,0],
+        [25,"sluice.spillway",10,6,568,732,1,64,936,null,0],
+        [26,"sluice.spillway",11,1,568,812,2,136,864,null,0],
+        [38,null,0,0,568,812,2,136,864,null,0],
+        [54,null,0,0,568,862,2,136,864,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "confirm-guard",
+      "gap": 144,
+      "inputs": [
+        [1,8200,10],
+        [6,0,10],
+        [1,8,10],
+        [1,10,10],
+        [1,18,10],
+        [45,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,568,712,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,568,732,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,568,732,0,0,1000,null,0],
+        [38,null,0,0,568,732,0,0,1000,null,0],
+        [54,null,0,0,568,732,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-hit",
+      "gap": 154,
+      "inputs": [
+        [1,8200,0],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,563,717,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,563,737,1,64,936,"sluice.spillway",0],
+        [20,"sluice.heel_brake",12,0,563,737,1,64,936,"sluice.spillway",0],
+        [22,"sluice.heel_brake",14,0,563,737,1,64,936,null,0],
+        [38,null,0,0,563,737,1,64,936,null,0],
+        [54,null,0,0,563,737,1,64,936,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-guard",
+      "gap": 154,
+      "inputs": [
+        [1,8200,10],
+        [54,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,563,717,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,563,737,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,563,737,0,0,1000,null,0],
+        [38,null,0,0,563,737,0,0,1000,null,0],
+        [54,null,0,0,563,737,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-parry",
+      "gap": 154,
+      "inputs": [
+        [1,8200,0],
+        [5,0,0],
+        [1,0,8],
+        [48,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"sluice.heel_brake",1,0,563,717,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,8,563,717,0,0,1000,null,0],
+        [30,"sluice.heel_brake",12,0,563,717,0,0,1000,null,0],
+        [48,null,0,0,563,717,0,0,1000,null,0],
+        [54,null,0,0,563,717,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "throw-vs-parry",
+      "gap": 154,
+      "inputs": [
+        [1,48,0],
+        [1,0,0],
+        [1,0,1],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"sluice.lock_turn",1,0,563,717,0,0,1000,null,0],
+        [2,"sluice.lock_turn",3,10,563,705,0,0,1000,null,0],
+        [8,"sluice.lock_turn",9,12,563,815,1,104,896,null,0],
+        [29,null,0,0,563,815,1,104,896,null,0],
+        [54,null,0,0,563,815,1,104,896,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "confirm-hit",
+      "gap": 154,
+      "inputs": [
+        [1,8200,0],
+        [6,0,0],
+        [1,8,2],
+        [1,10,2],
+        [1,18,2],
+        [45,0,2]
+      ],
+      "events": [1,6,1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,563,717,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,563,737,1,64,936,"sluice.spillway",0],
+        [16,"sluice.spillway",1,0,563,737,1,64,936,null,0],
+        [25,"sluice.spillway",10,6,563,737,1,64,936,null,0],
+        [26,"sluice.spillway",11,0,563,737,1,64,936,null,0],
+        [27,"sluice.spillway",12,1,563,817,2,136,864,null,0],
+        [38,null,0,0,563,817,2,136,864,null,0],
+        [54,null,0,0,563,857,2,136,864,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "confirm-guard",
+      "gap": 154,
+      "inputs": [
+        [1,8200,10],
+        [6,0,10],
+        [1,8,10],
+        [1,10,10],
+        [1,18,10],
+        [45,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,563,717,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,563,737,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,563,737,0,0,1000,null,0],
+        [38,null,0,0,563,737,0,0,1000,null,0],
+        [54,null,0,0,563,737,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-miss",
+      "gap": 281,
+      "inputs": [
+        [1,8200,0],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"sluice.heel_brake",1,0,500,781,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,0,500,781,0,0,1000,null,0],
+        [11,"sluice.heel_brake",12,0,500,781,0,0,1000,null,0],
+        [29,null,0,0,500,781,0,0,1000,null,0],
+        [54,null,0,0,500,781,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "low-miss",
+      "gap": 305,
+      "inputs": [
+        [1,8200,0],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"sluice.heel_brake",1,0,488,793,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,0,488,793,0,0,1000,null,0],
+        [11,"sluice.heel_brake",12,0,488,793,0,0,1000,null,0],
+        [29,null,0,0,488,793,0,0,1000,null,0],
+        [54,null,0,0,488,793,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "sluice",
+      "test": "choice-low",
+      "gap": 240,
+      "inputs": [
+        [1,8200,0],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,520,760,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,520,780,1,64,936,"sluice.spillway",0],
+        [20,"sluice.heel_brake",12,0,520,780,1,64,936,"sluice.spillway",0],
+        [22,"sluice.heel_brake",14,0,520,780,1,64,936,null,0],
+        [38,null,0,0,520,780,1,64,936,null,0],
+        [54,null,0,0,520,780,1,64,936,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-hit",
+      "gap": 144,
+      "inputs": [
+        [1,0,8200],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,712,568,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,712,548,1,64,936,"sluice.spillway",0],
+        [20,"sluice.heel_brake",12,0,712,548,1,64,936,"sluice.spillway",0],
+        [22,"sluice.heel_brake",14,0,712,548,1,64,936,null,0],
+        [38,null,0,0,712,548,1,64,936,null,0],
+        [54,null,0,0,712,548,1,64,936,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-guard",
+      "gap": 144,
+      "inputs": [
+        [1,9,8200],
+        [54,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,712,568,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,712,548,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,712,548,0,0,1000,null,0],
+        [38,null,0,0,712,548,0,0,1000,null,0],
+        [54,null,0,0,712,548,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-parry",
+      "gap": 144,
+      "inputs": [
+        [1,0,8200],
+        [5,0,0],
+        [1,8,0],
+        [48,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"sluice.heel_brake",1,0,712,568,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,8,712,568,0,0,1000,null,0],
+        [30,"sluice.heel_brake",12,0,712,568,0,0,1000,null,0],
+        [48,null,0,0,712,568,0,0,1000,null,0],
+        [54,null,0,0,712,568,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "throw-vs-parry",
+      "gap": 144,
+      "inputs": [
+        [1,0,48],
+        [1,0,0],
+        [1,2,0],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"sluice.lock_turn",1,0,712,568,0,0,1000,null,0],
+        [2,"sluice.lock_turn",3,10,712,580,0,0,1000,null,0],
+        [8,"sluice.lock_turn",9,12,712,470,1,104,896,null,0],
+        [29,null,0,0,712,470,1,104,896,null,0],
+        [54,null,0,0,712,470,1,104,896,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "confirm-hit",
+      "gap": 144,
+      "inputs": [
+        [1,0,8200],
+        [6,0,0],
+        [1,1,8],
+        [1,1,9],
+        [1,1,17],
+        [45,1,0]
+      ],
+      "events": [1,6,1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,712,568,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,712,548,1,64,936,"sluice.spillway",0],
+        [16,"sluice.spillway",1,0,712,548,1,64,936,null,0],
+        [25,"sluice.spillway",10,6,712,548,1,64,936,null,0],
+        [26,"sluice.spillway",11,1,712,468,2,136,864,null,0],
+        [38,null,0,0,712,468,2,136,864,null,0],
+        [54,null,0,0,712,418,2,136,864,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "confirm-guard",
+      "gap": 144,
+      "inputs": [
+        [1,9,8200],
+        [6,9,0],
+        [1,9,8],
+        [1,9,9],
+        [1,9,17],
+        [45,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,712,568,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,712,548,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,712,548,0,0,1000,null,0],
+        [38,null,0,0,712,548,0,0,1000,null,0],
+        [54,null,0,0,712,548,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-hit",
+      "gap": 154,
+      "inputs": [
+        [1,0,8200],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,717,563,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,717,543,1,64,936,"sluice.spillway",0],
+        [20,"sluice.heel_brake",12,0,717,543,1,64,936,"sluice.spillway",0],
+        [22,"sluice.heel_brake",14,0,717,543,1,64,936,null,0],
+        [38,null,0,0,717,543,1,64,936,null,0],
+        [54,null,0,0,717,543,1,64,936,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-guard",
+      "gap": 154,
+      "inputs": [
+        [1,9,8200],
+        [54,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,717,563,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,717,543,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,717,543,0,0,1000,null,0],
+        [38,null,0,0,717,543,0,0,1000,null,0],
+        [54,null,0,0,717,543,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-parry",
+      "gap": 154,
+      "inputs": [
+        [1,0,8200],
+        [5,0,0],
+        [1,8,0],
+        [48,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"sluice.heel_brake",1,0,717,563,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,8,717,563,0,0,1000,null,0],
+        [30,"sluice.heel_brake",12,0,717,563,0,0,1000,null,0],
+        [48,null,0,0,717,563,0,0,1000,null,0],
+        [54,null,0,0,717,563,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "throw-vs-parry",
+      "gap": 154,
+      "inputs": [
+        [1,0,48],
+        [1,0,0],
+        [1,2,0],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"sluice.lock_turn",1,0,717,563,0,0,1000,null,0],
+        [2,"sluice.lock_turn",3,10,717,575,0,0,1000,null,0],
+        [8,"sluice.lock_turn",9,12,717,465,1,104,896,null,0],
+        [29,null,0,0,717,465,1,104,896,null,0],
+        [54,null,0,0,717,465,1,104,896,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "confirm-hit",
+      "gap": 154,
+      "inputs": [
+        [1,0,8200],
+        [6,0,0],
+        [1,1,8],
+        [1,1,9],
+        [1,1,17],
+        [45,1,0]
+      ],
+      "events": [1,6,1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,717,563,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,717,543,1,64,936,"sluice.spillway",0],
+        [16,"sluice.spillway",1,0,717,543,1,64,936,null,0],
+        [25,"sluice.spillway",10,6,717,543,1,64,936,null,0],
+        [26,"sluice.spillway",11,0,717,543,1,64,936,null,0],
+        [27,"sluice.spillway",12,1,717,463,2,136,864,null,0],
+        [38,null,0,0,717,463,2,136,864,null,0],
+        [54,null,0,0,717,423,2,136,864,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "confirm-guard",
+      "gap": 154,
+      "inputs": [
+        [1,9,8200],
+        [6,9,0],
+        [1,9,8],
+        [1,9,9],
+        [1,9,17],
+        [45,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"sluice.heel_brake",1,0,717,563,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,2,717,543,0,0,1000,null,0],
+        [20,"sluice.heel_brake",12,0,717,543,0,0,1000,null,0],
+        [38,null,0,0,717,543,0,0,1000,null,0],
+        [54,null,0,0,717,543,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-miss",
+      "gap": 281,
+      "inputs": [
+        [1,0,8200],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"sluice.heel_brake",1,0,781,500,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,0,781,500,0,0,1000,null,0],
+        [11,"sluice.heel_brake",12,0,781,500,0,0,1000,null,0],
+        [29,null,0,0,781,500,0,0,1000,null,0],
+        [54,null,0,0,781,500,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "low-miss",
+      "gap": 305,
+      "inputs": [
+        [1,0,8200],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"sluice.heel_brake",1,0,793,488,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,0,793,488,0,0,1000,null,0],
+        [11,"sluice.heel_brake",12,0,793,488,0,0,1000,null,0],
+        [29,null,0,0,793,488,0,0,1000,null,0],
+        [54,null,0,0,793,488,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "sluice",
+      "test": "choice-low",
+      "gap": 240,
+      "inputs": [
+        [1,0,8200],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"sluice.heel_brake",1,0,760,520,0,0,1000,null,0],
+        [6,"sluice.heel_brake",7,1,760,500,1,64,936,"sluice.spillway",0],
+        [20,"sluice.heel_brake",12,0,760,500,1,64,936,"sluice.spillway",0],
+        [22,"sluice.heel_brake",14,0,760,500,1,64,936,null,0],
+        [38,null,0,0,760,500,1,64,936,null,0],
+        [54,null,0,0,760,500,1,64,936,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-hit",
+      "gap": 144,
+      "inputs": [
+        [1,40,0],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"wick.ankle_tap",1,0,568,712,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,1,568,722,1,32,968,null,0],
+        [10,"wick.ankle_tap",7,0,568,722,1,32,968,null,0],
+        [19,null,0,0,568,722,1,32,968,null,0],
+        [54,null,0,0,568,722,1,32,968,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-guard",
+      "gap": 144,
+      "inputs": [
+        [1,40,10],
+        [54,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.ankle_tap",1,0,568,712,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,2,568,722,0,0,1000,null,0],
+        [10,"wick.ankle_tap",7,0,568,722,0,0,1000,null,0],
+        [19,null,0,0,568,722,0,0,1000,null,0],
+        [54,null,0,0,568,722,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-parry",
+      "gap": 144,
+      "inputs": [
+        [1,40,0],
+        [3,0,0],
+        [1,0,8],
+        [50,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"wick.ankle_tap",1,0,568,712,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,8,568,712,0,0,1000,null,0],
+        [26,"wick.ankle_tap",7,0,568,712,0,0,1000,null,0],
+        [35,null,0,0,568,712,0,0,1000,null,0],
+        [54,null,0,0,568,712,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "throw-vs-parry",
+      "gap": 144,
+      "inputs": [
+        [1,48,0],
+        [1,0,0],
+        [1,0,1],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"wick.throw",1,0,568,712,0,0,1000,null,0],
+        [2,"wick.throw",3,10,568,705,0,0,1000,null,0],
+        [8,"wick.throw",9,12,568,767,1,96,904,null,0],
+        [30,null,0,0,568,767,1,96,904,null,0],
+        [54,null,0,0,568,767,1,96,904,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "confirm-hit",
+      "gap": 144,
+      "inputs": [
+        [1,16,0],
+        [2,0,0],
+        [1,2,2],
+        [1,8,2],
+        [1,42,2],
+        [49,0,2]
+      ],
+      "events": [1,1],
+      "log": [
+        [0,"wick.jab",1,0,568,712,0,0,1000,null,0],
+        [2,"wick.jab",3,1,568,720,1,28,972,"wick.rising_knee",0],
+        [7,"wick.rising_knee",1,0,568,720,1,28,972,null,0],
+        [11,"wick.rising_knee",5,1,568,794,2,112,888,null,0],
+        [23,"wick.rising_knee",10,0,568,794,2,112,888,null,0],
+        [49,null,0,0,568,794,2,112,888,null,0],
+        [54,null,0,0,568,794,2,112,888,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "confirm-guard",
+      "gap": 144,
+      "inputs": [
+        [1,16,10],
+        [2,0,10],
+        [1,2,10],
+        [1,8,10],
+        [1,42,10],
+        [49,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.jab",1,0,568,712,0,0,1000,null,0],
+        [2,"wick.jab",3,2,568,720,0,0,1000,null,0],
+        [9,"wick.jab",6,0,568,720,0,0,1000,null,0],
+        [17,null,0,0,568,720,0,0,1000,null,0],
+        [54,null,0,0,568,720,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-hit",
+      "gap": 154,
+      "inputs": [
+        [1,40,0],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"wick.ankle_tap",1,0,563,717,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,1,563,727,1,32,968,null,0],
+        [10,"wick.ankle_tap",7,0,563,727,1,32,968,null,0],
+        [19,null,0,0,563,727,1,32,968,null,0],
+        [54,null,0,0,563,727,1,32,968,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-guard",
+      "gap": 154,
+      "inputs": [
+        [1,40,10],
+        [54,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.ankle_tap",1,0,563,717,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,2,563,727,0,0,1000,null,0],
+        [10,"wick.ankle_tap",7,0,563,727,0,0,1000,null,0],
+        [19,null,0,0,563,727,0,0,1000,null,0],
+        [54,null,0,0,563,727,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-parry",
+      "gap": 154,
+      "inputs": [
+        [1,40,0],
+        [3,0,0],
+        [1,0,8],
+        [50,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"wick.ankle_tap",1,0,563,717,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,8,563,717,0,0,1000,null,0],
+        [26,"wick.ankle_tap",7,0,563,717,0,0,1000,null,0],
+        [35,null,0,0,563,717,0,0,1000,null,0],
+        [54,null,0,0,563,717,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "throw-vs-parry",
+      "gap": 154,
+      "inputs": [
+        [1,48,0],
+        [1,0,0],
+        [1,0,1],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"wick.throw",1,0,563,717,0,0,1000,null,0],
+        [2,"wick.throw",3,10,563,710,0,0,1000,null,0],
+        [8,"wick.throw",9,12,563,772,1,96,904,null,0],
+        [30,null,0,0,563,772,1,96,904,null,0],
+        [54,null,0,0,563,772,1,96,904,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "confirm-hit",
+      "gap": 154,
+      "inputs": [
+        [1,16,0],
+        [2,0,0],
+        [1,2,2],
+        [1,8,2],
+        [1,42,2],
+        [49,0,2]
+      ],
+      "events": [1,1],
+      "log": [
+        [0,"wick.jab",1,0,563,717,0,0,1000,null,0],
+        [2,"wick.jab",3,1,563,725,1,28,972,"wick.rising_knee",0],
+        [7,"wick.rising_knee",1,0,563,725,1,28,972,null,0],
+        [11,"wick.rising_knee",5,1,563,799,2,112,888,null,0],
+        [23,"wick.rising_knee",10,0,563,799,2,112,888,null,0],
+        [49,null,0,0,563,799,2,112,888,null,0],
+        [54,null,0,0,563,799,2,112,888,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "confirm-guard",
+      "gap": 154,
+      "inputs": [
+        [1,16,10],
+        [2,0,10],
+        [1,2,10],
+        [1,8,10],
+        [1,42,10],
+        [49,0,10]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.jab",1,0,563,717,0,0,1000,null,0],
+        [2,"wick.jab",3,2,563,725,0,0,1000,null,0],
+        [9,"wick.jab",6,0,563,725,0,0,1000,null,0],
+        [17,null,0,0,563,725,0,0,1000,null,0],
+        [54,null,0,0,563,725,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-miss",
+      "gap": 209,
+      "inputs": [
+        [1,40,0],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"wick.ankle_tap",1,0,536,745,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,0,536,745,0,0,1000,null,0],
+        [6,"wick.ankle_tap",7,0,536,745,0,0,1000,null,0],
+        [15,null,0,0,536,745,0,0,1000,null,0],
+        [54,null,0,0,536,745,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "low-miss",
+      "gap": 233,
+      "inputs": [
+        [1,40,0],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"wick.ankle_tap",1,0,524,757,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,0,524,757,0,0,1000,null,0],
+        [6,"wick.ankle_tap",7,0,524,757,0,0,1000,null,0],
+        [15,null,0,0,524,757,0,0,1000,null,0],
+        [54,null,0,0,524,757,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "choice-low",
+      "gap": 240,
+      "inputs": [
+        [1,40,0],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"wick.ankle_tap",1,0,520,760,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,0,520,760,0,0,1000,null,0],
+        [6,"wick.ankle_tap",7,0,520,760,0,0,1000,null,0],
+        [15,null,0,0,520,760,0,0,1000,null,0],
+        [54,null,0,0,520,760,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["wick","sluice"],
+      "attacker": "wick",
+      "test": "choice-entry",
+      "gap": 240,
+      "inputs": [
+        [1,8,0],
+        [1,10,0],
+        [1,8194,0],
+        [52,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,null,0,0,520,760,0,0,1000,null,0],
+        [2,"wick.matchstep",1,0,520,760,0,0,1000,null,0],
+        [11,"wick.matchstep",10,1,622,772,1,62,938,null,0],
+        [20,"wick.matchstep",13,0,622,772,1,62,938,null,0],
+        [33,null,0,0,622,772,1,62,938,null,0],
+        [54,null,0,0,622,772,1,62,938,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-hit",
+      "gap": 144,
+      "inputs": [
+        [1,0,40],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"wick.ankle_tap",1,0,712,568,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,1,712,558,1,32,968,null,0],
+        [10,"wick.ankle_tap",7,0,712,558,1,32,968,null,0],
+        [19,null,0,0,712,558,1,32,968,null,0],
+        [54,null,0,0,712,558,1,32,968,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-guard",
+      "gap": 144,
+      "inputs": [
+        [1,9,40],
+        [54,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.ankle_tap",1,0,712,568,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,2,712,558,0,0,1000,null,0],
+        [10,"wick.ankle_tap",7,0,712,558,0,0,1000,null,0],
+        [19,null,0,0,712,558,0,0,1000,null,0],
+        [54,null,0,0,712,558,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-parry",
+      "gap": 144,
+      "inputs": [
+        [1,0,40],
+        [3,0,0],
+        [1,8,0],
+        [50,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"wick.ankle_tap",1,0,712,568,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,8,712,568,0,0,1000,null,0],
+        [26,"wick.ankle_tap",7,0,712,568,0,0,1000,null,0],
+        [35,null,0,0,712,568,0,0,1000,null,0],
+        [54,null,0,0,712,568,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "throw-vs-parry",
+      "gap": 144,
+      "inputs": [
+        [1,0,48],
+        [1,0,0],
+        [1,2,0],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"wick.throw",1,0,712,568,0,0,1000,null,0],
+        [2,"wick.throw",3,10,712,575,0,0,1000,null,0],
+        [8,"wick.throw",9,12,712,513,1,96,904,null,0],
+        [30,null,0,0,712,513,1,96,904,null,0],
+        [54,null,0,0,712,513,1,96,904,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "confirm-hit",
+      "gap": 144,
+      "inputs": [
+        [1,0,16],
+        [2,0,0],
+        [1,1,1],
+        [1,1,8],
+        [1,1,41],
+        [49,1,0]
+      ],
+      "events": [1,1],
+      "log": [
+        [0,"wick.jab",1,0,712,568,0,0,1000,null,0],
+        [2,"wick.jab",3,1,712,560,1,28,972,"wick.rising_knee",0],
+        [7,"wick.rising_knee",1,0,712,560,1,28,972,null,0],
+        [11,"wick.rising_knee",5,1,712,486,2,112,888,null,0],
+        [23,"wick.rising_knee",10,0,712,486,2,112,888,null,0],
+        [49,null,0,0,712,486,2,112,888,null,0],
+        [54,null,0,0,712,486,2,112,888,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "confirm-guard",
+      "gap": 144,
+      "inputs": [
+        [1,9,16],
+        [2,9,0],
+        [1,9,1],
+        [1,9,8],
+        [1,9,41],
+        [49,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.jab",1,0,712,568,0,0,1000,null,0],
+        [2,"wick.jab",3,2,712,560,0,0,1000,null,0],
+        [9,"wick.jab",6,0,712,560,0,0,1000,null,0],
+        [17,null,0,0,712,560,0,0,1000,null,0],
+        [54,null,0,0,712,560,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-hit",
+      "gap": 154,
+      "inputs": [
+        [1,0,40],
+        [54,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,"wick.ankle_tap",1,0,717,563,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,1,717,553,1,32,968,null,0],
+        [10,"wick.ankle_tap",7,0,717,553,1,32,968,null,0],
+        [19,null,0,0,717,553,1,32,968,null,0],
+        [54,null,0,0,717,553,1,32,968,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-guard",
+      "gap": 154,
+      "inputs": [
+        [1,9,40],
+        [54,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.ankle_tap",1,0,717,563,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,2,717,553,0,0,1000,null,0],
+        [10,"wick.ankle_tap",7,0,717,553,0,0,1000,null,0],
+        [19,null,0,0,717,553,0,0,1000,null,0],
+        [54,null,0,0,717,553,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-parry",
+      "gap": 154,
+      "inputs": [
+        [1,0,40],
+        [3,0,0],
+        [1,8,0],
+        [50,0,0]
+      ],
+      "events": [8],
+      "log": [
+        [0,"wick.ankle_tap",1,0,717,563,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,8,717,563,0,0,1000,null,0],
+        [26,"wick.ankle_tap",7,0,717,563,0,0,1000,null,0],
+        [35,null,0,0,717,563,0,0,1000,null,0],
+        [54,null,0,0,717,563,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "throw-vs-parry",
+      "gap": 154,
+      "inputs": [
+        [1,0,48],
+        [1,0,0],
+        [1,2,0],
+        [52,0,0]
+      ],
+      "events": [10,12],
+      "log": [
+        [0,"wick.throw",1,0,717,563,0,0,1000,null,0],
+        [2,"wick.throw",3,10,717,570,0,0,1000,null,0],
+        [8,"wick.throw",9,12,717,508,1,96,904,null,0],
+        [30,null,0,0,717,508,1,96,904,null,0],
+        [54,null,0,0,717,508,1,96,904,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "confirm-hit",
+      "gap": 154,
+      "inputs": [
+        [1,0,16],
+        [2,0,0],
+        [1,1,1],
+        [1,1,8],
+        [1,1,41],
+        [49,1,0]
+      ],
+      "events": [1,1],
+      "log": [
+        [0,"wick.jab",1,0,717,563,0,0,1000,null,0],
+        [2,"wick.jab",3,1,717,555,1,28,972,"wick.rising_knee",0],
+        [7,"wick.rising_knee",1,0,717,555,1,28,972,null,0],
+        [11,"wick.rising_knee",5,1,717,481,2,112,888,null,0],
+        [23,"wick.rising_knee",10,0,717,481,2,112,888,null,0],
+        [49,null,0,0,717,481,2,112,888,null,0],
+        [54,null,0,0,717,481,2,112,888,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "confirm-guard",
+      "gap": 154,
+      "inputs": [
+        [1,9,16],
+        [2,9,0],
+        [1,9,1],
+        [1,9,8],
+        [1,9,41],
+        [49,9,0]
+      ],
+      "events": [2],
+      "log": [
+        [0,"wick.jab",1,0,717,563,0,0,1000,null,0],
+        [2,"wick.jab",3,2,717,555,0,0,1000,null,0],
+        [9,"wick.jab",6,0,717,555,0,0,1000,null,0],
+        [17,null,0,0,717,555,0,0,1000,null,0],
+        [54,null,0,0,717,555,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-miss",
+      "gap": 209,
+      "inputs": [
+        [1,0,40],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"wick.ankle_tap",1,0,745,536,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,0,745,536,0,0,1000,null,0],
+        [6,"wick.ankle_tap",7,0,745,536,0,0,1000,null,0],
+        [15,null,0,0,745,536,0,0,1000,null,0],
+        [54,null,0,0,745,536,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "low-miss",
+      "gap": 233,
+      "inputs": [
+        [1,0,40],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"wick.ankle_tap",1,0,757,524,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,0,757,524,0,0,1000,null,0],
+        [6,"wick.ankle_tap",7,0,757,524,0,0,1000,null,0],
+        [15,null,0,0,757,524,0,0,1000,null,0],
+        [54,null,0,0,757,524,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "choice-low",
+      "gap": 240,
+      "inputs": [
+        [1,0,40],
+        [54,0,0]
+      ],
+      "events": [],
+      "log": [
+        [0,"wick.ankle_tap",1,0,760,520,0,0,1000,null,0],
+        [4,"wick.ankle_tap",5,0,760,520,0,0,1000,null,0],
+        [6,"wick.ankle_tap",7,0,760,520,0,0,1000,null,0],
+        [15,null,0,0,760,520,0,0,1000,null,0],
+        [54,null,0,0,760,520,0,0,1000,null,0]
+      ]
+    },
+    {
+      "pair": ["sluice","wick"],
+      "attacker": "wick",
+      "test": "choice-entry",
+      "gap": 240,
+      "inputs": [
+        [1,0,8],
+        [1,0,9],
+        [1,0,8193],
+        [52,0,0]
+      ],
+      "events": [1],
+      "log": [
+        [0,null,0,0,760,520,0,0,1000,null,0],
+        [2,"wick.matchstep",1,0,760,520,0,0,1000,null,0],
+        [11,"wick.matchstep",10,1,658,508,1,62,938,null,0],
+        [20,"wick.matchstep",13,0,658,508,1,62,938,null,0],
+        [33,null,0,0,658,508,1,62,938,null,0],
+        [54,null,0,0,658,508,1,62,938,null,0]
+      ]
+    }
+  ]
+}

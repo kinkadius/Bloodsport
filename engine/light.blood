@@ -1,0 +1,38 @@
+namespace bloodsport
+
+// Each cel is drawn as a black cutout. The moon catches the top and front
+// planes of the contour, with a much dimmer reflected rim on the back.
+@export("bs_light")
+pub fn light(mut pixels: [u8], width: u32, height: u32) {
+    let w = width.to_u64()
+    let h = height.to_u64()
+    assert w >= 16 && h >= 16 && pixels.len() == 4 * w * h
+    for y in 0..h {
+        for x in 0..w {
+            let i = 4 * (y * w + x)
+            let c: u8 = 0
+            if x > 6 && y > 6 && x + 7 < w && y + 6 < h && pixels[i + 3] >= 128 {
+                let up = i + 3 - 8 * w
+                let front = pixels[up + 8] < 128
+                let side = pixels[i + 3 + 12] < 128
+                let rear = pixels[i + 3 - 8] < 128
+                let top = pixels[up - 4] < 128
+                if front || top || side {
+                    c = if front { 255 } else if top { 206 } else { 178 }
+                } else if rear || pixels[i + 3 + 4 * w] < 128 {
+                    c = 99
+                } else if pixels[i + 3 - 20 * w + 16] < 128 {
+                    c = if pixels[i] > 70 { 136 } else { 59 }
+                }
+            }
+            pixels[i] = c
+            pixels[i + 1] = 0
+            pixels[i + 2] = 0
+        }
+    }
+    // Sharpen only after all neighbouring alpha samples have been read.
+    for j in 0..(w * h) {
+        let a = 4 * j + 3
+        pixels[a] = if pixels[a] >= 128 { 255 } else { 0 }
+    }
+}

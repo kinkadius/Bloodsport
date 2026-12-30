@@ -1,0 +1,14 @@
+#lab #tape{grid-column:1/-1;gap:.3cqw}
+#lab #tape button{padding:.25em 0}
+#tape button:nth-child(-n+3){flex:1.35}
+#overlay .tapePanel{width:74cqw}
+.tapeOptions{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.4fr 1.1fr;gap:1cqw;margin:1.6cqw 0;font-size:1.28cqw;text-transform:uppercase}
+.tapeOptions :is(input,select){width:100%;display:block;margin-top:.4cqw;padding:.65cqw .4cqw;border:1px solid #a00000;background:#000;color:red;font:inherit;border-radius:0}
+.tapeOptions :disabled{color:#850000;border-color:#530000}
+.tapeOptions :focus{outline:1px solid red;outline-offset:1px}
+#overlay .tapePanel p{font-size:1.4cqw;margin:1cqw 0}
+#overlay #scriptHelp{min-height:3em;border-left:.32cqw solid red;padding-left:1cqw}
+#overlay .tapePanel button{font-size:1.38cqw}
+@media(max-aspect-ratio:3/2){
+  main:has(#lab:not([hidden])){width:min(100vw,102dvh)}
+}

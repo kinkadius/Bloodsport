@@ -1,0 +1,329 @@
+namespace bloodsport
+
+priv fn can_parry(a: Fighter, b: Fighter, code: i32) -> bool {
+    parry_eligible(a, b, code < 0, record_data(record_id(a.book, std.i32.abs(code))))
+}
+
+// Drive actual cleaned input edges while holding the positions and contact
+// state fixed. The first sample is offset 0, not the first elapsed tick.
+priv fn defense_sample(mut f: Fighter, mask: i32) {
+    read_input(mut f, mask, f.stop > 0)
+    parry_input(mut f)
+}
+
+priv fn defense_wait(mut f: Fighter, ticks: i32) {
+    for _ in 0..ticks { defense_sample(mut f, 0) }
+}
+
+test "parry high and low boundaries use impact class, facing and clean release" {
+    for side in 0..2 {
+        let g = facing_pair(side != 0)
+        let front = if g.cpu.dir == 1 { RIGHT } else { LEFT }
+        let air = g.p.clone()
+        air.y = 44
+        for held_input in 0..2 {
+            let high = g.cpu.clone()
+            let low = g.cpu.clone()
+            assert !can_parry(g.p, high, JAB) && !can_parry(g.p, low, SWEEP)
+            let length: i32 = if held_input == 1 { 6 } else { 10 }
+            for offset in 0..11 {
+                let keep = offset == 0 || held_input == 1
+                defense_sample(mut high, if keep { front } else { 0 })
+                defense_sample(mut low, if keep { DOWN } else { 0 })
+                let live = offset.to_i32() < length
+                assert pending_parry(high) == live && pending_parry(low) == live
+                assert can_parry(g.p, high, JAB) == live
+                assert can_parry(g.p, high, SWEEP) == false
+                assert can_parry(g.p, low, SWEEP) == live
+                assert can_parry(air, high, KICK) == (offset < 5)
+                // A projectile is still grounded timing after the owner jumps.
+                assert can_parry(air, high, -WAVE) == live
+                assert can_parry(air, low, SWEEP) == live
+                assert !can_parry(air, low, KICK) && !can_parry(g.p, low, -WAVE)
+                g.p.strength = 1
+                assert can_parry(g.p, low, KICK) == live && can_parry(g.p, low, JAB) == live
+                g.p.strength = 2
+                assert !can_parry(g.p, low, KICK) && !can_parry(g.p, low, JAB)
+            }
+        }
+    }
+}
+
+test "parry ignores diagonals and honors the final clean return and cleaned SOCD edges" {
+    let g = opening(0)
+    defense_sample(mut g.p, RIGHT | DOWN)
+    defense_sample(mut g.p, RIGHT)
+    assert !pending_parry(g.p) && g.p.parry_high == 0 && g.p.parry_low == 0
+    defense_sample(mut g.p, LEFT | RIGHT)
+    defense_sample(mut g.p, RIGHT)
+    assert pending_parry(g.p) && g.p.parry_high == 24
+    for _ in 0..4 { defense_sample(mut g.p, RIGHT) }
+    let late = g.p.clone()
+    defense_sample(mut late, RIGHT)
+    assert pending_parry(late)
+    defense_sample(mut late, 0)
+    assert !pending_parry(late)
+    defense_wait(mut g.p, 5)
+    assert g.p.parry_age == 9 && can_parry(g.cpu, g.p, KICK)
+    // Changing direction frees throw escape, retaining the retry cost.
+    defense_sample(mut g.cpu, LEFT | RIGHT | DOWN)
+    assert pending_parry(g.cpu) && g.cpu.parry_low == 24
+    defense_sample(mut g.cpu, DOWN | RIGHT)
+    assert !pending_parry(g.cpu) && g.cpu.parry_low == 23
+    let turn = opening(0)
+    defense_sample(mut turn.p, RIGHT)
+    turn.p.dir = -1
+    defense_sample(mut turn.p, RIGHT)
+    assert !pending_parry(turn.p) && turn.p.tap == 0
+}
+
+test "parry failures lock only their own routes at offsets 19, 21 and 24" {
+    let g = opening(0)
+    let jump = g.cpu.clone()
+    jump.y = 51
+    defense_sample(mut g.p, RIGHT)
+    clear_parry(mut g.p)
+    defense_wait(mut g.p, 17)
+    let early = g.p.clone()
+    defense_sample(mut early, RIGHT)
+    assert !pending_parry(early)
+    defense_sample(mut g.p, 0)
+    defense_sample(mut g.p, RIGHT)
+    assert can_parry(jump, g.p, JAB) && !can_parry(g.cpu, g.p, JAB)
+    defense_wait(mut g.p, 3)
+    let before = g.p.clone()
+    defense_sample(mut before, RIGHT)
+    assert !can_parry(g.cpu, before, JAB)
+    defense_sample(mut g.p, 0)
+    defense_sample(mut g.p, RIGHT)
+    assert can_parry(g.cpu, g.p, JAB) && !can_parry(jump, g.p, JAB)
+    defense_sample(mut g.p, 0)
+    defense_sample(mut g.p, DOWN)
+    assert can_parry(g.cpu, g.p, SWEEP) && g.p.parry_high == 22
+    defense_wait(mut g.p, 22)
+    let low = g.p.clone()
+    defense_sample(mut low, DOWN)
+    assert !pending_parry(low)
+    defense_sample(mut g.p, 0)
+    defense_sample(mut g.p, DOWN)
+    assert can_parry(g.cpu, g.p, SWEEP)
+    jump.jump_kind = 1
+    defense_sample(mut jump, LEFT)
+    defense_wait(mut jump, 19)
+    let air = jump.clone()
+    defense_sample(mut air, LEFT)
+    assert !pending_parry(air)
+    defense_sample(mut jump, 0)
+    defense_sample(mut jump, LEFT)
+    assert can_parry(g.p, jump, JAB)
+}
+
+test "parry in air has seven clean or six held checks and can carry across landing" {
+    let g = opening(0)
+    g.p.y = 96
+    g.p.jump_kind = 1
+    let low = g.p.clone()
+    defense_sample(mut low, DOWN)
+    assert !pending_parry(low) && low.parry_air == 0
+    let held_air = g.p.clone()
+    for offset in 0..8 {
+        defense_sample(mut g.p, if offset == 0 { RIGHT } else { 0 })
+        defense_sample(mut held_air, RIGHT)
+        assert can_parry(g.cpu, g.p, KICK) == (offset < 7)
+        assert can_parry(g.cpu, held_air, -SUPER) == (offset < 6)
+        if offset == 6 {
+            let landing = g.p.clone()
+            landing.y = 2
+            landing.vy = -3
+            move_airborne(mut landing)
+            assert landing.landing == 1 && landing.y == 0
+            defense_wait(mut landing, 3)
+            assert can_parry(g.cpu, landing, JAB) && landing.parry_age == 9
+            defense_sample(mut landing, 0)
+            assert !can_parry(g.cpu, landing, JAB)
+        }
+    }
+    g.p.y = 0
+    defense_sample(mut g.p, 0)
+    assert !pending_parry(g.p)
+}
+
+test "red parry needs released guard and true blockstun and uses the new impact" {
+    let g = opening(0)
+    g.p.stun = 12
+    g.p.in_blockstun = 1
+    defense_sample(mut g.p, LEFT)
+    let direct = g.p.clone()
+    defense_sample(mut direct, RIGHT)
+    assert !pending_parry(direct)
+    defense_sample(mut g.p, 0)
+    let hit = g.p.clone()
+    hit.in_blockstun = 0
+    defense_sample(mut hit, RIGHT)
+    assert !pending_parry(hit)
+    let gap = g.p.clone()
+    gap.stun = 1
+    defense_sample(mut gap, RIGHT)
+    gap.stun = 0
+    gap.in_blockstun = 0
+    defense_wait(mut gap, 9)
+    assert gap.parry_red == 0 && can_parry(g.cpu, gap, -WAVE)
+    let low = g.p.clone()
+    for offset in 0..4 {
+        defense_sample(mut g.p, if offset == 0 { RIGHT } else { 0 })
+        defense_sample(mut low, DOWN)
+        assert can_parry(g.cpu, g.p, JAB) == (offset < 3)
+        assert can_parry(g.cpu, low, SWEEP) == (offset < 3)
+        assert can_parry(g.cpu, g.p, SPIN) == (offset < 2)
+        assert can_parry(g.cpu, g.p, SUPER) == (offset < 2)
+        assert can_parry(g.cpu, g.p, -WAVE) == (offset < 2)
+        assert !can_parry(g.cpu, g.p, SWEEP)
+        if offset == 1 {
+            let red = g.p.clone()
+            assert red.parry_red == 1
+            parry_success(mut g.cpu, mut red, SPIN)
+            assert red.stun == 0 && red.in_blockstun == 0 && red.guard == 0
+            assert red.stop == 16 && g.cpu.stop == 16
+        }
+    }
+}
+
+test "parry clears failed locks and pauses the struck object according to strength" {
+    for strength in 1..4 {
+        let g = opening(0)
+        g.cpu.strength = strength.to_i32()
+        defense_sample(mut g.p, DOWN)
+        defense_sample(mut g.p, 0)
+        defense_sample(mut g.p, RIGHT)
+        assert g.p.parry_low > 0 && g.p.parry_high > 0 && g.p.parry_anti_air > 0
+        g.p.charge = 35
+        parry_success(mut g.cpu, mut g.p, JAB)
+        assert g.p.stop == 16 && g.cpu.stop == 21 - strength.to_i32()
+        assert g.p.parry_high == 0 && g.p.parry_anti_air == 0 && g.p.parry_low == 0
+        assert !pending_parry(g.p) && g.p.charge == 0 && g.p.forward_time == 0
+        assert g.p.parry_stop == 1 && g.p.air_parry_stop == 0
+        defense_sample(mut g.p, 0)
+        defense_sample(mut g.p, RIGHT)
+        defense_sample(mut g.p, 0)
+        assert g.p.parry_auto == 0 && can_parry(g.cpu, g.p, JAB)
+        assert g.p.parry_age == 1
+        defense_sample(mut g.p, LP)
+        assert g.p.buffer == JAB && g.p.ttl == BUFFER_FRAMES
+    }
+}
+
+test "parry automatic followups stop at plus two even when each shot connects" {
+    let g = opening(0)
+    defense_sample(mut g.p, RIGHT)
+    parry_success(mut g.cpu, mut g.p, -WAVE)
+    assert g.p.stop == 16 && g.cpu.stop == 0 && g.cpu.shot_stop == 16
+    for offset in 1..4 {
+        defense_sample(mut g.p, 0)
+        let shot = Fighter { id: 0, book: roster_book(0), x: 600, dir: -1 }
+        assert !pending_parry(g.p) && can_parry(shot, g.p, -SUPER) == (offset <= 2)
+        assert !can_parry(shot, g.p, 0) && !can_parry(shot, g.p, 10)
+        if offset <= 2 { parry_success(mut shot, mut g.p, -SUPER) }
+    }
+}
+
+test "parry stop allows a moving shot to arrive on ticks one, two or three" {
+    for offset in 1..4 {
+        let g = facing_pair(false)
+        let delay = offset.to_i32()
+        g.p.x = g.cpu.x - 175
+        g.p.attack = JAB
+        g.p.age = 4
+        g.p.strength = 1
+        g.p.shot = WAVE
+        g.p.charges = 1
+        g.p.speed = 12
+        // Rei steps forward 7 on the initial parry. The shot enters at
+        // a 91-unit separation and continues while both actors are stopped.
+        g.p.sx = g.cpu.x - 7 - 91 - g.p.speed * (delay + 1)
+        movement_step(mut g, 0, LEFT)
+        assert g.p.result == 8 && g.p.candidate == JAB && g.p.stop == 20
+        movement_frames(mut g, 0, 0, delay - 1)
+        let fresh = g.clone()
+        movement_step(mut g, 0, 0)
+        assert g.p.candidate == -WAVE && g.p.stop == 20 - delay
+        if offset < 3 {
+            assert g.p.result == 8 && g.p.shot_stop == 16 && g.cpu.hp == 1000
+        } else {
+            assert g.p.result == 3 && g.cpu.hp == 892
+            movement_step(mut fresh, 0, LEFT)
+            assert fresh.p.result == 8 && fresh.cpu.hp == 1000
+        }
+    }
+}
+
+test "air parry ignores stop commands without losing history or resetting flight" {
+    let g = opening(0)
+    g.p.jump_kind = 1
+    g.p.y = 122
+    g.p.vx = 8
+    g.p.vy = -2
+    g.cpu.y = 81
+    g.cpu.jump_kind = 1
+    defense_sample(mut g.p, RIGHT)
+    assert can_parry(g.cpu, g.p, KICK)
+    parry_success(mut g.cpu, mut g.p, KICK)
+    assert g.cpu.air_parried == 1 && g.p.air_parry_stop == 1 && g.p.parry_air == 0
+    let buttons = LP | LK | MP | MK | HP | HK
+    defense_sample(mut g.p, buttons)
+    assert g.p.ttl == 0 && g.p.buffer == 0 && g.p.pressed == buttons && g.p.history_0 == buttons
+    defense_sample(mut g.p, 0)
+    assert g.p.released == buttons && g.p.ttl == 0
+    assert g.p.y == 122 && g.p.vy == -2 && g.p.vx == 8
+}
+
+test "red parry interrupts the second spin hit only on its final two inputs" {
+    let g = facing_pair(false)
+    g.p.x = g.cpu.x - 190
+    movement_step(mut g, LEFT | SPECIAL, RIGHT)
+    movement_frames(mut g, 0, RIGHT, 9)
+    assert g.p.result == 2 && g.cpu.in_blockstun == 1 && g.cpu.hp == 994
+    // Spend four stop ticks then six actions between the two contacts.
+    // Restore this exact snapshot to try each adjacent tap.
+    for offset in 0..3 {
+        let trial = g.clone()
+        movement_frames(mut trial, 0, 0, 9 - offset.to_i32())
+        movement_step(mut trial, 0, LEFT)
+        movement_frames(mut trial, 0, 0, offset.to_i32())
+        assert trial.p.next_hit == 2
+        if offset < 2 {
+            assert trial.p.result == 9 && trial.cpu.hp == 994 && trial.cpu.stun == 0
+            assert trial.cpu.stop == 16 && trial.p.stop == 16
+        } else {
+            assert trial.p.result == 3 && trial.cpu.hp == 933 && trial.cpu.in_blockstun == 0
+        }
+    }
+}
+
+test "parried jump attack can recover before landing only with enough height" {
+    for low in 0..2 {
+        let g = facing_pair(false)
+        g.p.x = g.cpu.x - 175
+        g.p.attack = JAB
+        g.p.age = 4
+        g.p.strength = 1
+        g.p.jump_kind = 1
+        g.p.air_attack = 1
+        g.p.y = if low == 1 { 6 } else { 130 }
+        g.p.vy = if low == 1 { -3 } else { 0 }
+        movement_step(mut g, 0, LEFT)
+        assert g.p.result == 8 && g.p.air_parried == 1 && g.p.stop == 20
+        movement_frames(mut g, 0, 0, 20)
+        if low == 1 {
+            movement_step(mut g, LEFT, 0)
+            assert g.p.y == 0 && g.p.landing == 3 && g.p.guard == 0
+        } else {
+            movement_frames(mut g, 0, 0, 11)
+            assert g.p.y > 0 && g.p.attack == 0 && g.p.air_attack == 0
+            let again = g.clone()
+            movement_step(mut again, LK, 0)
+            assert again.p.attack == KICK && again.p.air_attack == 1
+            movement_frames(mut g, LEFT, 0, 5)
+            assert g.p.y == 0 && g.p.landing == 1 && g.p.guard == 1
+        }
+    }
+}

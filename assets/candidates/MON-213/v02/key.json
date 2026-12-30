@@ -1,0 +1,586 @@
+{
+  "baseline": "a4c2b236e33b45afa002291871718816d14e15af15c61e658f953eb578e2c92c",
+  "html": "1aacb17ddb91a61753845ffe310dade826b2600d307571091882653e71325715",
+  "source": "c86d08e4bd0faa560d4310ab281309d78836255df6a9b7755d728582537bbaf8",
+  "lead": 10,
+  "samples": [
+    {
+      "id": "Q47",
+      "attacker": "wick",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          0,
+          40
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          1,
+          8,
+          0
+        ],
+        [
+          50,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        8
+      ],
+      "wall": -1,
+      "test": "low-parry",
+      "log": [
+        {
+          "tick": 14,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 8,
+          "id": "14:1:0",
+          "x": 115,
+          "y": 22,
+          "projectile": false,
+          "face": -1
+        }
+      ],
+      "frames": {
+        "Q47": 16
+      }
+    },
+    {
+      "id": "M19",
+      "attacker": "sluice",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 281,
+      "inputs": [
+        [
+          1,
+          8200,
+          0
+        ],
+        [
+          54,
+          0,
+          0
+        ]
+      ],
+      "events": [],
+      "wall": 0,
+      "test": "low-miss",
+      "log": [],
+      "frames": {
+        "M19": 18
+      }
+    },
+    {
+      "id": "Y28",
+      "attacker": "wick",
+      "pair": [
+        "wick",
+        "sluice"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          48,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          52,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        10,
+        12
+      ],
+      "wall": 1,
+      "test": "throw-vs-parry",
+      "log": [
+        {
+          "tick": 12,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 10,
+          "id": "12:1:0",
+          "x": 1096,
+          "y": 155,
+          "projectile": false,
+          "face": 1
+        },
+        {
+          "tick": 18,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 12,
+          "id": "18:1:0",
+          "x": 1100,
+          "y": 155,
+          "projectile": false,
+          "face": 1
+        }
+      ],
+      "frames": {
+        "Y28": 14,
+        "W64": 20
+      }
+    },
+    {
+      "id": "D61",
+      "attacker": "sluice",
+      "pair": [
+        "wick",
+        "sluice"
+      ],
+      "gap": 320,
+      "wall": 0,
+      "test": "projectile",
+      "inputs": [
+        [
+          1,
+          0,
+          8
+        ],
+        [
+          1,
+          0,
+          9
+        ],
+        [
+          1,
+          0,
+          17
+        ],
+        [
+          64,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        6,
+        1
+      ],
+      "log": [
+        {
+          "tick": 21,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 6,
+          "id": "21:2:0"
+        },
+        {
+          "tick": 38,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 1,
+          "id": "38:2:0",
+          "x": 517,
+          "y": 96,
+          "projectile": true,
+          "face": -1
+        }
+      ],
+      "frames": {
+        "D61": 40
+      }
+    },
+    {
+      "id": "K73",
+      "attacker": "sluice",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          8200,
+          10
+        ],
+        [
+          54,
+          0,
+          10
+        ]
+      ],
+      "events": [
+        2
+      ],
+      "wall": 0,
+      "test": "low-guard",
+      "log": [
+        {
+          "tick": 16,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 2,
+          "id": "16:1:0",
+          "x": 712,
+          "y": 28,
+          "projectile": false,
+          "face": 1
+        }
+      ],
+      "frames": {
+        "K73": 18
+      }
+    },
+    {
+      "id": "C58",
+      "attacker": "wick",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          0,
+          40
+        ],
+        [
+          54,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        1
+      ],
+      "wall": -1,
+      "test": "low-hit",
+      "log": [
+        {
+          "tick": 14,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 1,
+          "id": "14:2:0",
+          "x": 115,
+          "y": 22,
+          "projectile": false,
+          "face": -1
+        }
+      ],
+      "frames": {
+        "C58": 16
+      }
+    },
+    {
+      "id": "V92",
+      "attacker": "sluice",
+      "pair": [
+        "wick",
+        "sluice"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          0,
+          48
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          0
+        ],
+        [
+          52,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        10,
+        12
+      ],
+      "wall": 0,
+      "test": "throw-vs-parry",
+      "log": [
+        {
+          "tick": 12,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 10,
+          "id": "12:2:0",
+          "x": 646,
+          "y": 155,
+          "projectile": false,
+          "face": -1
+        },
+        {
+          "tick": 18,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 12,
+          "id": "18:2:0",
+          "x": 591,
+          "y": 155,
+          "projectile": false,
+          "face": -1
+        }
+      ],
+      "frames": {
+        "V92": 14,
+        "R83": 20
+      }
+    },
+    {
+      "id": "H36",
+      "attacker": "wick",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 209,
+      "inputs": [
+        [
+          1,
+          0,
+          40
+        ],
+        [
+          54,
+          0,
+          0
+        ]
+      ],
+      "events": [],
+      "wall": -1,
+      "test": "low-miss",
+      "log": [],
+      "frames": {
+        "H36": 16
+      }
+    },
+    {
+      "id": "T14",
+      "attacker": "sluice",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          8200,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          8
+        ],
+        [
+          48,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        8
+      ],
+      "wall": 0,
+      "test": "low-parry",
+      "log": [
+        {
+          "tick": 16,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 8,
+          "id": "16:2:0",
+          "x": 712,
+          "y": 28,
+          "projectile": false,
+          "face": 1
+        }
+      ],
+      "frames": {
+        "T14": 18
+      }
+    },
+    {
+      "id": "B85",
+      "attacker": "wick",
+      "pair": [
+        "wick",
+        "sluice"
+      ],
+      "gap": 320,
+      "wall": 1,
+      "test": "projectile",
+      "inputs": [
+        [
+          1,
+          8,
+          0
+        ],
+        [
+          1,
+          10,
+          0
+        ],
+        [
+          1,
+          18,
+          0
+        ],
+        [
+          64,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        6,
+        1
+      ],
+      "log": [
+        {
+          "tick": 24,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 6,
+          "id": "24:1:0"
+        },
+        {
+          "tick": 40,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 1,
+          "id": "40:1:0",
+          "x": 1133,
+          "y": 116,
+          "projectile": true,
+          "face": 1
+        }
+      ],
+      "frames": {
+        "B85": 42
+      }
+    },
+    {
+      "id": "L62",
+      "attacker": "wick",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          9,
+          40
+        ],
+        [
+          54,
+          9,
+          0
+        ]
+      ],
+      "events": [
+        2
+      ],
+      "wall": -1,
+      "test": "low-guard",
+      "log": [
+        {
+          "tick": 14,
+          "actor": 2,
+          "sequence": 0,
+          "kind": 2,
+          "id": "14:2:0",
+          "x": 115,
+          "y": 22,
+          "projectile": false,
+          "face": -1
+        }
+      ],
+      "frames": {
+        "L62": 16
+      }
+    },
+    {
+      "id": "N37",
+      "attacker": "sluice",
+      "pair": [
+        "sluice",
+        "wick"
+      ],
+      "gap": 144,
+      "inputs": [
+        [
+          1,
+          8200,
+          0
+        ],
+        [
+          54,
+          0,
+          0
+        ]
+      ],
+      "events": [
+        1
+      ],
+      "wall": 0,
+      "test": "low-hit",
+      "log": [
+        {
+          "tick": 16,
+          "actor": 1,
+          "sequence": 0,
+          "kind": 1,
+          "id": "16:1:0",
+          "x": 712,
+          "y": 28,
+          "projectile": false,
+          "face": 1
+        }
+      ],
+      "frames": {
+        "N37": 18
+      }
+    }
+  ]
+}

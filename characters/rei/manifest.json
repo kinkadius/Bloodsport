@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "rei",
+  "playable": true,
+  "artStatus": "prototype",
+  "spacing": 188,
+  "trial": "LP → LK → Wave → Super",
+  "slot": 1
+}

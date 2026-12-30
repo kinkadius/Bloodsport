@@ -1,0 +1,342 @@
+namespace bloodsport
+
+// movement_step repeats the input with seats exchanged, comparing every
+// fighter field. facing_pair also allows either initial physical order.
+priv fn throw_pair(reverse: bool) -> Match {
+    let g = facing_pair(reverse)
+    g.p.x = g.cpu.x - g.p.dir * 145
+    move g
+}
+
+test "throw timing uses F1–2 startup, F3 catch and all 21 missed recovery updates" {
+    for side in 0..2 {
+        let g = throw_pair(side != 0)
+        let sign = g.p.dir
+        g.p.x = g.cpu.x - sign * 166
+        movement_step(mut g, THROW_KEYS, 0)
+        assert g.p.throw_phase == THROW_TRY && g.p.throw_age == 1
+        assert g.p.throw_candidate == 0 && g.p.guard == 0
+        movement_step(mut g, 0, 0)
+        assert g.p.throw_age == 2 && g.p.throw_candidate == 0
+        let tip = g.clone()
+        tip.p.x += sign
+        movement_step(mut tip, 0, 0)
+        assert tip.p.throw_candidate == 1 && tip.event == 10 && tip.resolution == 5
+        assert tip.cpu.throw_phase == THROW_CAUGHT && tip.cpu.hp == 1000
+        movement_step(mut tip, 0, 0)
+        assert tip.p.throw_candidate == 0 && tip.cpu.throw_age == 4
+        movement_step(mut g, 0, 0)
+        assert g.p.throw_candidate == 0 && g.p.throw_age == 3
+        g.p.x += sign
+        movement_frames(mut g, 0, 0, 20)
+        movement_step(mut g, LP, 0)
+        assert g.p.throw_phase == THROW_TRY && g.p.throw_age == 24
+        assert g.p.attack == 0 && g.cpu.hp == 1000 && g.cpu.throw_phase == 0
+        movement_step(mut g, 0, 0)
+        assert g.p.throw_phase == 0 && g.p.attack == JAB && g.p.age == 1
+    }
+}
+
+test "throw escape sweeps F1 through F9 standing and down-back on both sides" {
+    for side in 0..2 {
+        for low in 0..2 {
+            for timing in 1..10 {
+                let g = throw_pair(side != 0)
+                let back = if g.cpu.dir < 0 { RIGHT } else { LEFT }
+                let stance = if low == 1 { DOWN | back } else { 0 }
+                let escapes = (low == 0 && timing < 3) || (timing > 3 && timing <= 8)
+                for frame in 1..10 {
+                    let a = if frame == 1 { THROW_KEYS } else { 0 }
+                    let b = if frame == timing { THROW_KEYS } else { 0 }
+                    movement_step(mut g, a, b | stance)
+                    if low == 1 && timing == frame && frame < 3 {
+                        assert g.cpu.attack == JAB && g.cpu.strength == 1
+                    }
+                    if frame == 3 {
+                        if timing < 3 && low == 0 {
+                            assert g.event == 11 && g.cpu.throw_phase == THROW_TECH
+                        } else {
+                            assert g.event == 10 && g.cpu.throw_phase == THROW_CAUGHT
+                            assert g.cpu.tech_allowed == (if timing <= 3 { 0 } else { 1 })
+                        }
+                    }
+                    if frame == timing && frame > 3 && frame <= 8 {
+                        assert g.event == 11 && g.resolution == 5
+                    }
+                }
+                if escapes {
+                    assert g.p.throw_phase == THROW_TECH && g.cpu.throw_phase == THROW_TECH
+                    assert g.cpu.hp == 1000 && g.cpu.knockdown == 0
+                } else {
+                    assert g.event == 12 && g.p.throw_phase == THROW_RELEASE
+                    assert g.cpu.hp == 890 && g.cpu.knockdown == FALLING
+                }
+            }
+        }
+    }
+}
+
+test "throw beats a pending parry and prevents a late tech, but a direction change restores eligibility" {
+    for route in 0..2 {
+        let g = throw_pair(false)
+        let tap = if route == 0 { LEFT } else { DOWN }
+        movement_step(mut g, THROW_KEYS, tap)
+        movement_step(mut g, 0, 0)
+        assert pending_parry(g.cpu)
+        let changed = g.clone()
+        movement_step(mut changed, 0, RIGHT)
+        assert changed.event == 10 && changed.cpu.tech_allowed == 1
+        movement_step(mut changed, 0, THROW_KEYS)
+        assert changed.event == 11 && changed.cpu.hp == 1000
+        movement_step(mut g, 0, 0)
+        assert g.event == 10 && !pending_parry(g.cpu) && g.cpu.tech_allowed == 0
+        movement_step(mut g, 0, THROW_KEYS)
+        movement_frames(mut g, 0, 0, 5)
+        assert g.event == 12 && g.cpu.hp == 890
+    }
+}
+
+test "throw outranks a simultaneous grounded heavy, loses to an earlier hit and misses pre-jump" {
+    let g = throw_pair(false)
+    movement_step(mut g, THROW_KEYS, 0)
+    let jump = g.clone()
+    movement_step(mut jump, 0, 0)
+    movement_step(mut jump, 0, UP)
+    assert jump.cpu.pre_jump == PRE_JUMP && jump.p.throw_candidate == 0
+    g.cpu.attack = JAB
+    g.cpu.strength = 3
+    g.cpu.age = 2
+    let early = g.clone()
+    early.cpu.age = 3
+    movement_step(mut early, 0, 0)
+    assert early.p.throw_phase == 0 && early.p.hp < 1000
+    movement_frames(mut g, 0, 0, 2)
+    assert g.event == 10 && g.cpu.tech_allowed == 0
+    assert g.cpu.attack == 0 && g.p.hp == 1000
+}
+
+test "throw back toss exchanges positions once and preserves the wall on either side" {
+    for side in 0..2 {
+        let g = throw_pair(side == 1)
+        let sign = g.p.dir
+        let back = if sign == 1 { LEFT } else { RIGHT }
+        g.p.x = if sign == 1 { WALL_LEFT } else { WALL_RIGHT }
+        g.cpu.x = g.p.x + sign * 145
+        let wall = g.p.x
+        movement_step(mut g, THROW_KEYS | back, 0)
+        movement_frames(mut g, 0, 0, 8)
+        assert g.cpu.x == wall && g.cpu.vx == -sign * 7
+        assert g.p.dir == -sign && g.p.side == -sign && g.cpu.dir == sign
+        assert g.cpu.hp == 890 && g.event == 12
+        movement_frames(mut g, 0, 0, 17)
+        assert g.cpu.x == wall && g.cpu.hp == 890 && g.cpu.floor_age == 1
+        assert g.cpu.knockdown == FLOORED && g.cpu.hittable == 0 && g.cpu.throwable == 0
+    }
+}
+
+test "throw protection covers W1–6 and provisionally free 1–6 after hit, guard and air reset" {
+    // Linear 16/43. The non-wakeup 5F vs 6F reports still need 990512
+    // measurement. Test catches exactly on free updates 5, 6 and 7.
+    for exit in 0..5 {
+        for catch_at in 5..8 {
+            let g = throw_pair(false)
+            if exit < 2 {
+                g.cpu.knockdown = FLOORED
+                g.cpu.quick = if exit == 0 { QUICK_TAKEN } else { 0 }
+                g.cpu.floor_age = if exit == 0 { QUICK_RISE } else { NORMAL_RISE }
+            } else if exit == 4 {
+                g.cpu.y = 1
+                g.cpu.vy = -1
+            } else {
+                g.cpu.stun = 1
+                g.cpu.in_blockstun = if exit == 3 { 1 } else { 0 }
+            }
+            for frame in 1..(catch_at + 1) {
+                let input = if frame == catch_at - 2 { THROW_KEYS } else { 0 }
+                movement_step(mut g, input, 0)
+                if frame < 7 {
+                    assert g.cpu.protection == 7 - frame.to_i32() && g.cpu.throwable == 0
+                }
+                if exit < 2 && frame == 1 { assert g.cpu.wake == 1 && g.cpu.hittable == 1 }
+            }
+            if catch_at == 7 {
+                assert g.p.throw_candidate == 1 && g.event == 10
+            } else {
+                assert g.p.throw_candidate == 0 && g.cpu.throw_phase == 0
+            }
+        }
+    }
+}
+
+priv fn falling_pair() -> Match {
+    let g = facing_pair(false)
+    // y=66 and vy=-1 touch down on action 11 (sum of 1..11).
+    g.cpu.y = 66
+    g.cpu.vy = -1
+    knock_down(mut g.cpu, true)
+    move g
+}
+
+test "throw knockdown tests down taps from floor minus eight to plus eight and the first legal wakeup" {
+    for trial in 0..17 {
+        let g = falling_pair()
+        let quick = trial >= 6 && trial <= 10
+        let first_free: i32 = if quick { 25 } else { 41 }
+        let events: i32 = 0
+        for frame in 1..first_free {
+            let keys = if frame == trial.to_i32() + 3 { DOWN } else { 0 }
+            movement_step(mut g, 0, keys)
+            if g.event == 13 { events += 1 }
+            assert g.cpu.wake == 0 && g.cpu.throwable == 0
+            if frame < 11 {
+                assert g.cpu.knockdown == FALLING && g.cpu.floor_age == 0 && g.cpu.y > 0
+            } else {
+                assert g.cpu.knockdown == FLOORED && g.cpu.floor_age == frame - 10
+                assert g.cpu.y == 0 && g.cpu.hittable == 0
+            }
+        }
+        assert events == (if quick { 1 } else { 0 })
+        assert g.cpu.meter == (if quick { 3 } else { 0 })
+        assert (g.cpu.x > 906) == quick
+        let jump = g.clone()
+        movement_step(mut jump, 0, UP)
+        assert jump.cpu.wake == 1 && jump.cpu.pre_jump == PRE_JUMP
+        movement_step(mut g, 0, LP)
+        assert g.cpu.wake == 1 && g.cpu.knockdown == 0 && g.cpu.floor_age == 0
+        assert g.cpu.attack == JAB && g.cpu.age == 1 && g.cpu.protection == 6
+        movement_step(mut g, 0, 0)
+        assert g.cpu.wake == 0 && g.cpu.protection == 5
+    }
+}
+
+test "throw knockdown requires fresh down, enforces the miss lock and rejects a super finish" {
+    let g = falling_pair()
+    let held_down = g.clone()
+    movement_frames(mut held_down, 0, DOWN, 14)
+    assert held_down.cpu.quick == QUICK_ALLOWED && held_down.cpu.meter == 0
+    movement_frames(mut g, 0, 0, 2)
+    movement_step(mut g, 0, DOWN)
+    movement_frames(mut g, 0, 0, 6)
+    let retry = g.clone()
+    movement_step(mut g, 0, DOWN)
+    movement_step(mut g, 0, 0)
+    assert g.cpu.floor_age == 1 && g.cpu.quick == QUICK_ALLOWED
+    movement_step(mut retry, 0, 0)
+    movement_step(mut retry, 0, DOWN)
+    assert retry.cpu.quick == QUICK_TAKEN && retry.event == 13
+    let super = throw_pair(false)
+    super.p.shot = SUPER
+    super.p.charges = 1
+    super.p.sx = super.cpu.x
+    movement_step(mut super, 0, 0)
+    assert super.cpu.knockdown == FALLING && super.cpu.quick == 0
+    let meter = super.cpu.meter
+    for _ in 0..40 {
+        if super.cpu.floor_age == 1 { break }
+        movement_step(mut super, 0, 0)
+    }
+    assert super.cpu.knockdown == FLOORED && super.cpu.floor_age == 1
+    movement_step(mut super, 0, DOWN)
+    assert super.cpu.quick == 0 && super.cpu.meter == meter
+    movement_frames(mut super, 0, 0, 29)
+    assert super.cpu.wake == 1
+}
+
+test "throw punishes projectile parry stop but preserves a fresh post-catch escape" {
+    let g = throw_pair(false)
+    g.p.shot = WAVE
+    g.p.sx = g.cpu.x
+    g.p.charges = 1
+    movement_step(mut g, 0, LEFT)
+    assert g.cpu.parry_stop == 1 && g.cpu.stop == 16 && g.p.stop == 0
+    let clock = g.cpu.action_ticks
+    movement_step(mut g, THROW_KEYS, 0)
+    movement_frames(mut g, 0, 0, 2)
+    assert g.event == 10 && g.cpu.action_ticks == clock && g.cpu.stopped == 1
+    assert g.cpu.tech_allowed == 1 && g.cpu.stop == 0 && g.p.shot_stop == 13
+    movement_step(mut g, 0, LP)
+    movement_step(mut g, 0, THROW_KEYS)
+    assert g.event == 11 && g.cpu.hp == 1000 && g.p.shot_stop == 11
+}
+
+test "throw protection allows W1 guard against a low and presents a standing body for a high jab" {
+    let g = throw_pair(false)
+    g.cpu.knockdown = FLOORED
+    g.cpu.floor_age = NORMAL_RISE
+    let jab = g.clone()
+    jab.p.attack = JAB
+    jab.p.age = 4
+    movement_step(mut jab, 0, RIGHT | DOWN)
+    assert jab.cpu.wake == 1 && jab.cpu.crouch == 1 && jab.p.result == 2
+    g.p.attack = SWEEP
+    g.p.age = 9
+    movement_step(mut g, 0, RIGHT | DOWN)
+    assert g.cpu.wake == 1 && g.cpu.crouch == 1 && g.p.result == 2
+    assert g.cpu.knockdown == 0 && g.cpu.hp == 1000
+}
+
+test "throw knockdown and quick stand run through real sweep stop, flight, floor and W1" {
+    let g = throw_pair(false)
+    movement_step(mut g, DOWN | LK, 0)
+    movement_frames(mut g, 0, 0, 9)
+    assert g.p.result == 1 && g.cpu.stop == 6 && g.cpu.knockdown == FALLING
+    let clock = g.cpu.action_ticks
+    movement_frames(mut g, 0, 0, 6)
+    assert g.cpu.action_ticks == clock && g.cpu.floor_age == 0 && g.cpu.vy == 6
+    movement_frames(mut g, 0, 0, 12)
+    assert g.cpu.y == 6 && g.cpu.floor_age == 0 && g.cpu.hittable == 1
+    let normal = g.clone()
+    movement_step(mut g, 0, DOWN)
+    assert g.cpu.floor_age == 1 && g.cpu.action_ticks == clock + 13
+    assert g.cpu.quick == QUICK_TAKEN && g.event == 13 && g.cpu.meter == normal.cpu.meter + 3
+    movement_frames(mut g, 0, 0, QUICK_RISE)
+    movement_frames(mut normal, 0, 0, NORMAL_RISE + 1)
+    assert g.cpu.wake == 1 && normal.cpu.wake == 1
+    assert g.cpu.x == normal.cpu.x + 56 && g.cpu.action_ticks == normal.cpu.action_ticks - 16
+}
+
+test "throw replay agrees with the offline guarding dummy through capture, floor and refill" {
+    let g = throw_pair(false)
+    g.practice = 2
+    let replay = g.clone()
+    for frame in 1..57 {
+        let keys = if frame == 1 { THROW_KEYS } else { 0 }
+        step(mut g, keys)
+        step_two(mut replay, keys, GUARD)
+        assert g == replay
+        if frame == 3 { assert g.event == 10 }
+        if frame == 9 { assert g.event == 12 && g.cpu.hp == 890 }
+        if frame == 26 { assert g.cpu.floor_age == 1 && g.cpu.hp == 890 }
+    }
+    assert g.cpu.wake == 1 && g.cpu.guard == 1 && g.cpu.hp == 1000
+}
+
+test "throw protection can expire during a wakeup super flash while the super retains its own immunity" {
+    let g = throw_pair(false)
+    g.cpu.knockdown = FLOORED
+    g.cpu.floor_age = NORMAL_RISE
+    g.cpu.meter = 100
+    movement_step(mut g, THROW_KEYS, BURST)
+    let clock = g.cpu.action_ticks
+    assert g.event == 5 && g.cpu.wake == 1 && g.cpu.protection == 6 && g.freeze == 12
+    movement_frames(mut g, 0, 0, 5)
+    assert g.cpu.protection == 1 && g.cpu.action_ticks == clock
+    movement_step(mut g, 0, 0)
+    assert g.cpu.protection == 0 && g.cpu.age == 1 && g.p.throw_age == 1
+    movement_frames(mut g, 0, 0, 8)
+    assert g.cpu.attack == SUPER && g.cpu.age == 3 && g.cpu.throwable == 0
+    assert g.p.throw_age == 3 && g.p.throw_candidate == 0
+}
+
+test "a caught fighter without a throw cannot leave the paired hold early" {
+    let g = drill(0)
+    g.cpu.book = roster_book(-1)
+    g.cpu.x = g.p.x + 144
+    movement_step(mut g, THROW_KEYS, 0)
+    movement_frames(mut g, 0, 0, 2)
+    assert g.event == 10
+    movement_frames(mut g, 0, 0, 5)
+    assert g.cpu.throw_phase == THROW_CAUGHT
+    movement_step(mut g, 0, 0)
+    assert g.event == 12 && g.cpu.hp < 1000
+}

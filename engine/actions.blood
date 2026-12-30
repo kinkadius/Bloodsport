@@ -1,0 +1,72 @@
+namespace bloodsport
+
+priv fn attack_ends_next(f: Fighter) -> bool {
+    f.age >= record_duration(f.record)
+}
+
+priv fn end_attack(mut f: Fighter) {
+    if f.record > 0 { record_clear(mut f) }
+    if f.air_parried != 0 {
+        f.air_parried = 0
+        f.air_attack = 0
+    }
+    f.attack = 0
+    f.age = 0
+    f.contact = 0
+    f.strength = 0
+    f.proximity = 0
+}
+
+// Flight advances even if the owner is stopped. A paused projectile
+// cannot hit or clash while its own clock is stalled.
+priv fn advance_shot(mut f: Fighter) {
+    f.shot_stopped = 0
+    if f.shot_stop > 0 {
+        f.shot_stopped = 1
+        f.shot_stop -= 1
+        if f.shot_stop == 0 && f.charges == 0 { f.shot = 0 }
+        return
+    }
+    if f.shot == 0 { return }
+    f.shot_ticks += 1
+    f.cooldown = remaining(f.cooldown)
+    f.sx += f.speed
+    if f.sx < -80 || f.sx > 1360 { f.shot = 0 }
+}
+
+priv fn advance(mut f: Fighter, distance: i32) {
+    f.display = remaining(f.display)
+    f.trail_delay = remaining(f.trail_delay)
+    if f.trail_delay == 0 { f.trail = std.num.max(f.hp, f.trail - 12) }
+    damage_clock(mut f)
+    if throw_advance(mut f) || dizzy_update(mut f) { return }
+    if f.stun == 1 && f.y == 0 && f.vy == 0 { f.protection = 6 }
+    f.stun = remaining(f.stun)
+    if f.stun == 0 { f.in_blockstun = 0 }
+    if f.stun > 0 {
+        f.x += f.vx
+        if f.y == 0 && f.vy == 0 { f.vx = std.num.clamp(f.vx, -2, 2) }
+        if f.in_blockstun == 1 {
+            f.crouch = if held(f.previous, DOWN) { 1 } else { 0 }
+            f.pose = if f.crouch == 1 { 2 } else { 3 }
+        } else {
+            f.pose = 11
+        }
+    } else {
+        if f.y == 0 && f.vy == 0 { f.vx = 0 }
+        f.guard = 0
+        if f.record == 0 { f.crouch = 0 }
+        record_advance(mut f, distance)
+    }
+    if f.y > 0 || f.vy > 0 {
+        let reset = f.jump_kind == 0 && f.attack == 0 && f.vy < 0
+        move_airborne(mut f)
+        if reset && f.y == 0 { f.protection = 6 }
+    }
+    // Command buffers spend one action update, including the first.
+    // Only the input clocks in inputs.blood run during freeze.
+    f.ttl = remaining(f.ttl)
+    f.throw_ttl = remaining(f.throw_ttl)
+    if f.throw_ttl == 0 { f.throw_dir = 0 }
+    f.x = std.num.clamp(f.x, WALL_LEFT, WALL_RIGHT)
+}

@@ -1,0 +1,473 @@
+{
+  "schemaVersion": 1,
+  "fighters": [
+    {
+      "id": "jin",
+      "name": "Jin",
+      "health": 1000,
+      "meterCapacity": 100,
+      "movement": {
+        "walkForward": 6,
+        "walkBack": 4,
+        "dashForward": {"ticks": 13, "distance": 182},
+        "dashBack": {"ticks": 15, "distance": 120},
+        "jump": {"startup": 3, "airTicks": 41, "distance": 328, "landing": 3}
+      },
+      "practice": {"refillMeter": true, "guardLow": false},
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    }
+  ],
+  "moves": [
+    {
+      "id": "jin.jab",
+      "fighterId": "jin",
+      "name": "Jab",
+      "intent": "Check a step and confirm into a kick or special.",
+      "input": {
+        "command": "5P",
+        "posture": "standing",
+        "states": [
+          "neutral"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 4},
+        {"kind": "active", "from": 4, "to": 7, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 7, "to": 15}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 150, "width": 174, "height": 48}
+      ],
+      "projectile": null,
+      "outcomes": {"guard": "either", "parry": "either", "knockdown": false, "damage": 52, "stun": "unknown", "hitstun": 14, "blockstun": 10, "hitstop": 6, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 1, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 12, "scale": true, "impactY": 203, "airborne": true, "crouchY": 85, "airY": 30, "variantRange": 200, "farWidth": 4},
+      "cancels": [
+        {"kind": "chain", "target": "jin.high_kick", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "chain", "target": "jin.high_kick", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "chain", "target": "jin.low_sweep", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "chain", "target": "jin.low_sweep", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.wave", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.wave", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.sky_break", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.sky_break", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.cyclone", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.cyclone", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "super", "target": "jin.super", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "super", "target": "jin.super", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.ex_wave", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.ex_wave", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.ex_cyclone", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "special", "target": "jin.ex_cyclone", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "hit", "hitIndex": 1, "from": 5, "to": 15},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "guard", "hitIndex": 1, "from": 5, "to": 15}
+      ],
+      "resources": {"cost": 0, "whiff": 0, "hit": 18, "guard": 8, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "step", "pose": 1},
+        {"tick": 4, "cel": "jab", "pose": 4},
+        {"tick": 12, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.high_kick",
+      "fighterId": "jin",
+      "name": "High kick",
+      "intent": "Reach past a jab. Cancel on contact into a special.",
+      "input": {
+        "command": "5K",
+        "posture": "standing",
+        "states": [
+          "neutral",
+          "cancel"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 8},
+        {"kind": "active", "from": 8, "to": 12, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 12, "to": 27}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 80, "width": 244, "height": 78}
+      ],
+      "projectile": null,
+      "outcomes": {"guard": "either", "parry": "either", "knockdown": false, "damage": 90, "stun": "unknown", "hitstun": 20, "blockstun": 12, "hitstop": 6, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 2, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 12, "scale": true, "impactY": 203, "airborne": true, "airY": 30, "variantRange": 200, "nearWidth": -10},
+      "cancels": [
+        {"kind": "special", "target": "jin.wave", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.wave", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.sky_break", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.sky_break", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.cyclone", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.cyclone", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "super", "target": "jin.super", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "super", "target": "jin.super", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.ex_wave", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.ex_wave", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.ex_cyclone", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "special", "target": "jin.ex_cyclone", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "hit", "hitIndex": 1, "from": 9, "to": 27},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "guard", "hitIndex": 1, "from": 9, "to": 27}
+      ],
+      "resources": {"cost": 0, "whiff": 0, "hit": 18, "guard": 8, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "step", "pose": 1},
+        {"tick": 8, "cel": "kick", "pose": 6},
+        {"tick": 17, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.low_sweep",
+      "fighterId": "jin",
+      "name": "Low sweep",
+      "intent": "Trip a standing guard and force a wakeup.",
+      "input": {
+        "command": "2K",
+        "posture": "crouching",
+        "states": [
+          "neutral",
+          "cancel"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 9},
+        {"kind": "active", "from": 9, "to": 14, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 14, "to": 33}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 0, "width": 237, "height": 13}
+      ],
+      "projectile": null,
+      "outcomes": {"guard": "low", "parry": "low", "knockdown": true, "damage": 95, "stun": "unknown", "hitstun": 24, "blockstun": 13, "hitstop": 6, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 3, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 12, "scale": true, "impactY": 46, "launchX": 7, "launchY": 6},
+      "cancels": [
+        {"kind": "super", "target": "jin.super", "outcome": "hit", "hitIndex": 1, "from": 10, "to": 33},
+        {"kind": "super", "target": "jin.super", "outcome": "guard", "hitIndex": 1, "from": 10, "to": 33},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "hit", "hitIndex": 1, "from": 10, "to": 33},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "guard", "hitIndex": 1, "from": 10, "to": 33}
+      ],
+      "resources": {"cost": 0, "whiff": 0, "hit": 18, "guard": 8, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "crouch", "pose": 2},
+        {"tick": 9, "cel": "sweep", "pose": 7},
+        {"tick": 19, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.wave",
+      "fighterId": "jin",
+      "name": "Ember wave",
+      "intent": "Occupy the ground lane. A close hit can lead into a super.",
+      "input": {
+        "command": "236P",
+        "posture": "standing",
+        "states": [
+          "neutral",
+          "cancel"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 12},
+        {"kind": "release", "from": 12, "to": 13, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 13, "to": 37}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 76, "y": 38, "width": 104, "height": 94}
+      ],
+      "projectile": {"speed": 12, "lifetime": 720, "clashWidth": 64, "clashY": 132},
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": false, "damage": 108, "stun": "unknown", "hitstun": 23, "blockstun": 15, "hitstop": 6, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 4, "parryMeter": 4, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 12, "scale": true, "impactY": 132, "chip": true, "event": 3},
+      "cancels": [
+        {"kind": "super", "target": "jin.super", "outcome": "hit", "hitIndex": 1, "from": 13, "to": 37},
+        {"kind": "super", "target": "jin.super", "outcome": "guard", "hitIndex": 1, "from": 13, "to": 37},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "hit", "hitIndex": 1, "from": 13, "to": 37},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "guard", "hitIndex": 1, "from": 13, "to": 37}
+      ],
+      "resources": {"cost": 0, "whiff": 0, "hit": 26, "guard": 8, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "step", "pose": 1},
+        {"tick": 12, "cel": "cast", "pose": 10},
+        {"tick": 18, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.sky_break",
+      "fighterId": "jin",
+      "name": "Sky break",
+      "intent": "Rise through a jump-in and risk a long landing recovery.",
+      "input": {
+        "command": "623P",
+        "posture": "standing",
+        "states": [
+          "neutral",
+          "cancel"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 5},
+        {"kind": "active", "from": 5, "to": 14, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 14, "to": 41}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 80, "width": 162, "height": 210}
+      ],
+      "projectile": null,
+      "travel": {"from": 5, "to": 14, "distance": 54},
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": true, "damage": 141, "stun": "unknown", "hitstun": 28, "blockstun": 16, "hitstop": 6, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 5, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 12, "scale": true, "impactY": 203, "chip": true, "event": 3, "impulse": 14, "airY": 30, "invincible": 7, "launchX": 7, "launchY": 13},
+      "cancels": [
+        {"kind": "super", "target": "jin.super", "outcome": "hit", "hitIndex": 1, "from": 6, "to": 41},
+        {"kind": "super", "target": "jin.super", "outcome": "guard", "hitIndex": 1, "from": 6, "to": 41},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "hit", "hitIndex": 1, "from": 6, "to": 41},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "guard", "hitIndex": 1, "from": 6, "to": 41}
+      ],
+      "resources": {"cost": 0, "whiff": 0, "hit": 26, "guard": 8, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "crouch", "pose": 2},
+        {"tick": 5, "cel": "rise", "pose": 9},
+        {"tick": 14, "cel": "jump", "pose": 8},
+        {"tick": 19, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.cyclone",
+      "fighterId": "jin",
+      "name": "Cyclone",
+      "intent": "Advance behind two spaced kicks.",
+      "input": {
+        "command": "214K",
+        "posture": "standing",
+        "states": [
+          "neutral",
+          "cancel"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 9},
+        {"kind": "active", "from": 9, "to": 21, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 21, "to": 38}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 80, "width": 217, "height": 78}
+      ],
+      "projectile": null,
+      "travel": {"from": 9, "to": 21, "distance": 132},
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": false, "damage": 61, "stun": "unknown", "hitstun": 19, "blockstun": 12, "hitstop": 6, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 6, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 12, "scale": true, "impactY": 203, "chip": true, "event": 3, "hits": 2, "interval": 6},
+      "cancels": [
+        {"kind": "super", "target": "jin.super", "outcome": "hit", "hitIndex": 1, "from": 10, "to": 38},
+        {"kind": "super", "target": "jin.super", "outcome": "guard", "hitIndex": 1, "from": 10, "to": 38},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "hit", "hitIndex": 1, "from": 10, "to": 38},
+        {"kind": "super", "target": "jin.sun_wheel", "outcome": "guard", "hitIndex": 1, "from": 10, "to": 38}
+      ],
+      "resources": {"cost": 0, "whiff": 0, "hit": 26, "guard": 8, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "step", "pose": 1},
+        {"tick": 9, "cel": "kick", "pose": 6},
+        {"tick": 13, "cel": "jump", "pose": 8},
+        {"tick": 15, "cel": "kick", "pose": 6},
+        {"tick": 19, "cel": "jump", "pose": 8},
+        {"tick": 26, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.super",
+      "fighterId": "jin",
+      "name": "Solar flare",
+      "intent": "Commit a full gauge to a five-hit projectile.",
+      "input": {
+        "command": "236236P",
+        "posture": "standing",
+        "states": [
+          "neutral",
+          "cancel"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 8},
+        {"kind": "release", "from": 8, "to": 9, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 9, "to": 43}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 32, "y": 38, "width": 192, "height": 138}
+      ],
+      "projectile": {"speed": 22, "lifetime": 720, "clashWidth": 64, "clashY": 132},
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": true, "damage": 81, "stun": "unknown", "hitstun": 27, "blockstun": 15, "hitstop": 3, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "code": 7, "buffer": 8, "guardStop": 4, "pushX": 1, "guardX": 1, "defenderMeter": 12, "scale": true, "impactY": 132, "chip": true, "event": 4, "hits": 5, "interval": 5, "launchX": 7, "launchY": 13, "invincible": 6, "super": true, "stocks": 1},
+      "cancels": [],
+      "resources": {"cost": 100, "whiff": 0, "hit": 0, "guard": 0, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "crouch", "pose": 2},
+        {"tick": 8, "cel": "cast", "pose": 10},
+        {"tick": 14, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.throw",
+      "fighterId": "jin",
+      "name": "Throw",
+      "intent": "Catch a grounded opponent. Hold back to swap sides.",
+      "input": {
+        "command": "LP+LK",
+        "posture": "standing",
+        "states": [
+          "neutral"
+        ]
+      },
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 2},
+        {"kind": "active", "from": 2, "to": 3, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 3, "to": 24}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 0, "width": 126, "height": 145}
+      ],
+      "projectile": null,
+      "outcomes": {"guard": "none", "parry": "none", "knockdown": true, "damage": 110, "stun": "unknown", "hitstun": 30, "blockstun": 0, "hitstop": 0, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "launchX": 7, "launchY": 8, "defenderMeter": 12},
+      "cancels": [],
+      "resources": {"cost": 0, "whiff": 0, "hit": 18, "guard": 0, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "step", "pose": 1},
+        {"tick": 2, "cel": "jab", "pose": 4},
+        {"tick": 8, "cel": "step", "pose": 1}
+      ],
+      "evidence": {
+        "note": "Migrated from the offline Bloodsport prototype. Timings count unstopped action updates.",
+        "sourceRowIds": []
+      }
+    },
+    {
+      "id": "jin.ex_wave",
+      "fighterId": "jin",
+      "name": "EX Ember wave",
+      "intent": "Spend 40 dots for two pulses. Guard both or parry the second pulse as it reaches you.",
+      "input": {"command": "236PP", "posture": "standing", "states": ["neutral", "cancel"]},
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 8},
+        {"kind": "release", "from": 8, "to": 9, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 9, "to": 27}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 76, "y": 38, "width": 104, "height": 94}
+      ],
+      "projectile": {"speed": 16, "lifetime": 48, "clashWidth": 64, "clashY": 132},
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": false, "damage": 74, "stun": 7, "hitstun": 20, "blockstun": 13, "hitstop": 5, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 6, "scale": true, "impactY": 93, "chip": true, "event": 3, "ex": true, "hits": 2, "interval": 6, "parryMeter": 4},
+      "cancels": [],
+      "resources": {"cost": 40, "whiff": 0, "hit": 0, "guard": 0, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "crouch", "pose": 2},
+        {"tick": 8, "cel": "cast", "pose": 10},
+        {"tick": 16, "cel": "step", "pose": 1}
+      ],
+      "evidence": {"note": "A quicker release than the single wave. A distant parry stalls the shot while the owner can advance.", "sourceRowIds": []}
+    },
+    {
+      "id": "jin.ex_cyclone",
+      "fighterId": "jin",
+      "name": "EX Cyclone",
+      "intent": "Three quick kicks carry you forward. Block the last kick to punish recovery.",
+      "input": {"command": "214KK", "posture": "standing", "states": ["neutral", "cancel"]},
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 6},
+        {"kind": "active", "from": 6, "to": 20, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 20, "to": 40}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 80, "width": 217, "height": 78}
+      ],
+      "projectile": null,
+      "travel": {"from": 6, "to": 20, "distance": 166},
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": true, "damage": 58, "stun": 6, "hitstun": 19, "blockstun": 12, "hitstop": 5, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "buffer": 8, "guardStop": 4, "pushX": 4, "guardX": 6, "defenderMeter": 6, "scale": true, "impactY": 203, "chip": true, "event": 3, "hits": 3, "interval": 5, "ex": true},
+      "cancels": [],
+      "resources": {"cost": 40, "whiff": 0, "hit": 0, "guard": 0, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "crouch", "pose": 2},
+        {"tick": 6, "cel": "kick", "pose": 6},
+        {"tick": 9, "cel": "jump", "pose": 8},
+        {"tick": 11, "cel": "kick", "pose": 6},
+        {"tick": 14, "cel": "jump", "pose": 8},
+        {"tick": 16, "cel": "kick", "pose": 6},
+        {"tick": 20, "cel": "jump", "pose": 8},
+        {"tick": 26, "cel": "step", "pose": 1}
+      ],
+      "evidence": {"note": "A shorter windup than Cyclone with three pulses and a longer commitment. No super cancel.", "sourceRowIds": []}
+    },
+    {
+      "id": "jin.sun_wheel",
+      "fighterId": "jin",
+      "name": "Sun wheel",
+      "intent": "Close the gap with three advancing kicks. Jump clear or block all three and punish the landing.",
+      "input": {"command": "236236K", "posture": "standing", "states": ["neutral", "cancel"]},
+      "proximity": {"min": 0, "max": null},
+      "phases": [
+        {"kind": "startup", "from": 0, "to": 5},
+        {"kind": "active", "from": 5, "to": 18, "hitIndex": 1, "shape": "contact"},
+        {"kind": "recovery", "from": 18, "to": 43}
+      ],
+      "shapes": [
+        {"id": "contact", "x": 0, "y": 46, "width": 228, "height": 189}
+      ],
+      "projectile": null,
+      "outcomes": {"guard": "either", "parry": "high", "knockdown": true, "damage": 86, "stun": 11, "hitstun": 27, "blockstun": 14, "hitstop": 4, "push": 0, "hitAdvantage": "unknown"},
+      "mechanics": {"version": 1, "buffer": 8, "guardStop": 4, "pushX": 1, "guardX": 1, "defenderMeter": 8, "scale": true, "impactY": 215, "chip": true, "event": 4, "hits": 3, "interval": 5, "launchX": 7, "launchY": 13, "invincible": 5, "super": true, "stocks": 2, "chipDamage": 5, "juggleCost": 2, "parryMeter": 6},
+      "cancels": [],
+      "resources": {"cost": 80, "whiff": 0, "hit": 0, "guard": 0, "parry": 0},
+      "cues": [
+        {"tick": 0, "cel": "crouch", "pose": 2},
+        {"tick": 3, "cel": "jump", "pose": 8},
+        {"tick": 5, "cel": "kick", "pose": 6},
+        {"tick": 8, "cel": "jump", "pose": 8},
+        {"tick": 10, "cel": "kick", "pose": 6},
+        {"tick": 13, "cel": "jump", "pose": 8},
+        {"tick": 15, "cel": "kick", "pose": 6},
+        {"tick": 20, "cel": "jump", "pose": 8},
+        {"tick": 25, "cel": "step", "pose": 1}
+      ],
+      "evidence": {"note": "One of two 80-dot stocks buys a grounded punish. The short opening is invincible. Guard leaves Jin exposed.", "sourceRowIds": []},
+      "travel": {"from": 1, "to": 18, "distance": 204}
+    }
+  ]
+}

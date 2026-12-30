@@ -1,0 +1,32 @@
+namespace bloodsport
+
+// Meter is banked as whole dots. The selected move supplies both the
+// cost of one stock and the number that can be saved across rounds.
+priv fn meter_capacity(f: Fighter) -> i32 {
+    let id = record_art(f.book, f.art)
+    if id == 0 { return record_capacity(f.book) }
+    let m = record_data(id)
+    m.cost * m.stocks
+}
+
+priv fn super_ready(f: Fighter) -> bool {
+    let id = record_art(f.book, f.art)
+    id != 0 && f.meter >= record_data(id).cost
+}
+
+priv fn meter_gain(mut f: Fighter, dots: i32) {
+    let cap = meter_capacity(f)
+    f.meter += std.num.clamp(dots, -f.meter, cap - f.meter)
+}
+
+// The host sets both choices after bs_pair, before the first input.
+// Invalid indices select the default art. A fight cannot switch gauges.
+@export("bs_arts")
+pub fn select_arts(mut g: Match, art1: i32, art2: i32) {
+    if g.sim_tick != 0 { return }
+    g.p.art = if record_art(g.p.book, art1) != 0 { art1 } else { 0 }
+    g.cpu.art = if record_art(g.cpu.book, art2) != 0 { art2 } else { 0 }
+    if g.practice > 0 && g.practice != 3 && record_refill(g.p.book) {
+        g.p.meter = meter_capacity(g.p)
+    }
+}

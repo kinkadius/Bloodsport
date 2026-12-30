@@ -1,0 +1,16 @@
+# Keep scripts executable on Unix checkouts and preserve sprite bytes.
+*.sh text eol=lf
+*.png binary
+
+# Reserve LFS for heavyweight editable art, audio and video sources.
+# Small gameplay PNGs, SVGs and text fixtures stay in regular Git.
+characters/**/*.psd filter=lfs diff=lfs merge=lfs -text
+characters/**/*.psb filter=lfs diff=lfs merge=lfs -text
+characters/**/*.kra filter=lfs diff=lfs merge=lfs -text
+characters/**/*.aseprite filter=lfs diff=lfs merge=lfs -text
+characters/**/*.clip filter=lfs diff=lfs merge=lfs -text
+characters/**/*.blend filter=lfs diff=lfs merge=lfs -text
+characters/**/*.wav filter=lfs diff=lfs merge=lfs -text
+characters/**/*.flac filter=lfs diff=lfs merge=lfs -text
+characters/**/*.mov filter=lfs diff=lfs merge=lfs -text
+characters/**/*.mp4 filter=lfs diff=lfs merge=lfs -text

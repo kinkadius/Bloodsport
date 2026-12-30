@@ -1,0 +1,235 @@
+namespace bloodsport
+
+priv const PUNCHES: i32 = LP | MP | HP
+priv const KICKS: i32 = LK | MK | HK
+// The CPU and Practice adapters retain internal shortcuts.
+priv const INPUT_MASK: i32 = LEFT | RIGHT | UP | DOWN | PUNCHES | KICKS | SPECIAL | BURST | GUARD
+// Stream metadata, outside the held mask. Replay the flag with
+// the pair if controls were interrupted between samples (e.g. focus loss).
+priv const RESYNC_INPUT: i32 = 1024
+priv const THROW_KEYS: i32 = LP | LK
+priv const BUFFER_FRAMES: i32 = 8
+// Provisional input windows, including the opening sample. A completed
+// jump stores its kind with the requested direction, outside the live mask.
+priv const DASH_TICKS: i32 = 10
+priv const SUPER_JUMP_TICKS: i32 = 6
+priv const LONG_JUMP: i32 = 512
+
+// Clean the combined mask for one player. Opposites are neutral on
+// their own axis regardless of press order or facing. Replaying a
+// cleaned stream is idempotent, including the interruption marker.
+@export("bs_clean")
+pub fn canonical_input(mask: i32) -> i32 {
+    clean_input(mask)
+}
+
+priv fn clean_input(mask: i32) -> i32 {
+    let keys = mask & (INPUT_MASK | RESYNC_INPUT)
+    let x = LEFT | RIGHT
+    let y = UP | DOWN
+    if (keys & x) == x { keys = keys ^ x }
+    if (keys & y) == y { keys = keys ^ y }
+    keys
+}
+
+// Nine input ticks, newest in history_0. Each word holds cleaned absolute keys
+// in bits 0..14 plus the sampled left-facing flag in bit 15.
+priv fn sample_keys(mut f: Fighter, keys: i32) {
+    f.history_8 = f.history_7
+    f.history_7 = f.history_6
+    f.history_6 = f.history_5
+    f.history_5 = f.history_4
+    f.history_4 = f.history_3
+    f.history_3 = f.history_2
+    f.history_2 = f.history_1
+    f.history_1 = f.history_0
+    f.history_0 = keys | (if f.dir < 0 { 32768 } else { 0 })
+    let changed = keys ^ f.previous
+    f.pressed = keys & changed
+    f.released = f.previous & changed
+    let neutral = (f.previous & 15) == 0
+    f.previous = keys
+    f.input_dir = f.dir
+
+    // Convert to relative directions after recording cleaned absolute edges.
+    let dx = horizontal(keys) * f.input_dir
+    let side = if dx > 0 { RIGHT } else if dx < 0 { LEFT } else { 0 }
+    f.relative = side | (keys & (UP | DOWN))
+    let direction = keys & 15
+    f.tap = 0
+    if neutral && (direction == LEFT || direction == RIGHT || direction == UP || direction == DOWN) {
+        f.tap = f.relative
+    }
+}
+
+priv fn clear_motion(mut f: Fighter) {
+    f.dash_tap = 0
+    f.down_tap = 0
+    f.forward_time = 0
+    f.down_time = 0
+    f.quarter = 0
+    f.reverse = 0
+    f.double_time = 0
+    f.dragon = 0
+}
+
+// Require two matching neutral-to-cardinal taps on the same facing.
+// A diagonal or an intervening vertical input breaks the dash sequence.
+// The signed countdown tracks forward (+) or back (-) in input ticks.
+priv fn read_movement(mut f: Fighter) -> i32 {
+    f.down_tap = remaining(f.down_tap)
+    if held(f.pressed, DOWN) { f.down_tap = SUPER_JUMP_TICKS }
+    if held(f.relative, UP | DOWN) {
+        f.dash_tap = 0
+    } else if f.dash_tap > 0 {
+        f.dash_tap -= 1
+    } else if f.dash_tap < 0 {
+        f.dash_tap += 1
+    }
+    let dir = horizontal(f.tap)
+    if dir != 0 {
+        if f.dash_tap * dir > 0 {
+            f.dash_tap = 0
+            return dir * f.input_dir
+        }
+        f.dash_tap = dir * DASH_TICKS
+    } else if horizontal(f.relative) * f.dash_tap < 0 {
+        f.dash_tap = 0
+    }
+    0
+}
+
+// Prototype motion windows include the opening sample. D to F accepts
+// offsets 1..13, then F to P accepts 0..15. A diagonal can join the two.
+priv fn read_motion(mut f: Fighter) {
+    f.forward_time = remaining(f.forward_time)
+    f.down_time = remaining(f.down_time)
+    f.quarter = remaining(f.quarter)
+    f.reverse = remaining(f.reverse)
+    f.double_time = remaining(f.double_time)
+    f.dragon = remaining(f.dragon)
+    if held(f.pressed & f.relative, DOWN) {
+        if f.forward_time > 0 && f.quarter == 0 { f.dragon = 14 }
+        f.down_time = 14
+    }
+    if held(f.relative, RIGHT) && held(f.pressed, LEFT | RIGHT) { f.forward_time = 14 }
+    if f.down_time > 0 && (f.relative == RIGHT || f.relative == LEFT) {
+        if f.relative == RIGHT {
+            if f.quarter > 0 { f.double_time = 10 }
+            f.quarter = 16
+        } else {
+            f.reverse = 10
+        }
+        f.down_time = 0
+    }
+}
+
+// Provisional back-to-forward + punch recognizer (Linear 13, PS2 hypothesis).
+// No current move uses this signal. Test charge, cumulative interruption and
+// each finish deadline independently before treating them as arcade timings.
+priv const CHARGE_TICKS: i32 = 42
+priv const INTERRUPT_TICKS: i32 = 42
+priv const FINISH_TICKS: i32 = 10
+
+priv fn clear_charge(mut f: Fighter) {
+    f.charge = 0
+    f.charge_gap = 0
+    f.charge_finish = 0
+}
+
+priv fn read_charge(mut f: Fighter) {
+    f.charge_edge = 0
+    f.charge_finish = remaining(f.charge_finish)
+    if held(f.relative, LEFT) {
+        f.charge = std.num.min(CHARGE_TICKS, f.charge + 1)
+        if f.charge == CHARGE_TICKS { f.charge_gap = 0 }
+    } else if f.charge == CHARGE_TICKS {
+        // Ten samples to reach forward after leaving back. Transfer the
+        // charge once, so holding forward cannot renew the button window.
+        f.charge_gap += 1
+        if f.charge_gap > FINISH_TICKS {
+            clear_charge(mut f)
+        } else if f.relative == RIGHT {
+            clear_charge(mut f)
+            f.charge_finish = FINISH_TICKS
+        }
+    } else if f.charge > 0 {
+        f.charge_gap += 1
+        if f.charge_gap >= INTERRUPT_TICKS { clear_charge(mut f) }
+    }
+    if f.charge_finish > 0 && held(f.pressed | f.released, PUNCHES) {
+        f.charge_edge = if held(f.pressed, PUNCHES) { 1 } else { -1 }
+        clear_charge(mut f)
+    }
+}
+
+// One pending command per fighter. Only a newly accepted command
+// replaces its predecessor, including on the first tick after freeze.
+priv fn clear_pending(mut f: Fighter) {
+    f.buffer = 0
+    f.pending_record = 0
+    f.buffer_strength = 0
+    f.ttl = 0
+    f.throw_dir = 0
+    f.throw_ttl = 0
+    f.jump_pending = 0
+    f.dash_pending = 0
+}
+
+// Select only fresh presses in the winning family. For simultaneous
+// strengths of that family use the strongest, preserving every raw edge.
+priv fn normal_strength(m: RecordData, pressed: i32) -> i32 {
+    let keys = m.family & pressed
+    if held(keys, HP | HK) { return 3 }
+    if held(keys, MP | MK) { return 2 }
+    if held(keys, LP | LK) { return 1 }
+    0
+}
+
+// Two or more distinct presses on this sample. A button held from an
+// earlier move or a negative edge alone cannot authorize an EX purchase.
+priv fn ex_chord(pressed: i32, family: i32) -> bool {
+    let buttons = pressed & family
+    buttons != 0 && (buttons & (buttons - 1)) != 0
+}
+
+priv fn queue_movement(mut f: Fighter, dash: i32) {
+    if ready_to_move(f) {
+        if held(f.pressed, UP) {
+            clear_pending(mut f)
+            f.jump_pending = UP | (f.previous & (LEFT | RIGHT))
+            if f.down_tap > 0 { f.jump_pending = f.jump_pending | LONG_JUMP }
+            clear_motion(mut f)
+        } else if dash != 0 {
+            clear_pending(mut f)
+            f.dash_pending = dash
+            clear_motion(mut f)
+        }
+    }
+}
+
+// Sample both sides on every fighting tick, including freeze. A turn is
+// visible on the next sample. Drop unfinished recognizers at that boundary,
+// keeping cleaned edges, sampled history and already queued commands.
+priv fn read_input(mut f: Fighter, mask: i32, frozen: bool) {
+    let cleaned = clean_input(mask)
+    if held(cleaned, RESYNC_INPUT) { clear_parry(mut f) }
+    let prior_press = f.pressed
+    if f.input_dir != f.dir || held(cleaned, RESYNC_INPUT) {
+        clear_motion(mut f)
+        clear_charge(mut f)
+        prior_press = 0
+    }
+    sample_keys(mut f, cleaned & INPUT_MASK)
+    read_motion(mut f)
+    read_charge(mut f)
+    record_input(mut f, prior_press)
+    // The offline CPU observes a cancelled jump before choosing its reply.
+    // Ordinary movement requests are consumed by the next action update.
+    if !frozen && f.jump_pending == SPECIAL {
+        interrupt_movement(mut f)
+        f.y = 0
+        f.vx = 0
+        f.vy = 0
+    }
+}

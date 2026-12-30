@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "fighters": [
+    {
+      "id": "sample",
+      "name": "Timing Dummy",
+      "health": 1000,
+      "meterCapacity": 100,
+      "evidence": { "note": "Synthetic test fighter for the record codec.", "sourceRowIds": [] }
+    }
+  ],
+  "moves": [
+    {
+      "id": "sample.pin",
+      "fighterId": "sample",
+      "name": "Pin",
+      "intent": "Check a walk-in at ankle height.",
+      "input": { "command": "2LK", "posture": "crouching", "states": ["neutral", "cancel"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 4 },
+        { "kind": "active", "from": 4, "to": 7, "hitIndex": 1, "shape": "foot" },
+        { "kind": "recovery", "from": 7, "to": 15 }
+      ],
+      "shapes": [
+        { "id": "foot", "x": 32, "y": 8, "width": 144, "height": 26 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "low", "parry": "low", "knockdown": false,
+        "damage": 34, "stun": "unknown", "hitstun": 13, "blockstun": 8,
+        "hitstop": 4, "push": 12, "hitAdvantage": "unknown"
+      },
+      "cancels": [
+        { "kind": "special", "target": "sample.spark", "outcome": "hit", "hitIndex": 1, "from": 4, "to": 9 }
+      ],
+      "resources": { "cost": 0, "whiff": 0, "hit": 10, "guard": 4, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "coil" },
+        { "tick": 4, "cel": "extension", "sound": "snap" },
+        { "tick": 7, "cel": "retract" }
+      ],
+      "evidence": { "note": "Invented single-run timing and range for tests.", "sourceRowIds": [] }
+    },
+    {
+      "id": "sample.skip",
+      "fighterId": "sample",
+      "name": "Skip",
+      "intent": "Leave a visible opening between two strikes.",
+      "input": { "command": "5MP", "posture": "standing", "states": ["neutral"] },
+      "proximity": { "min": 0, "max": 128 },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 5 },
+        { "kind": "active", "from": 5, "to": 7, "hitIndex": 1, "shape": "elbow" },
+        { "kind": "gap", "from": 7, "to": 10 },
+        { "kind": "active", "from": 10, "to": 12, "hitIndex": 2, "shape": "palm" },
+        { "kind": "recovery", "from": 12, "to": 23 }
+      ],
+      "shapes": [
+        { "id": "elbow", "x": 24, "y": 85, "width": 96, "height": 32 },
+        { "id": "palm", "x": 62, "y": 105, "width": 142, "height": 28 }
+      ],
+      "projectile": null,
+      "outcomes": {
+        "guard": "either", "parry": "high", "knockdown": false,
+        "damage": 27, "stun": 5, "hitstun": 11, "blockstun": 9,
+        "hitstop": 3, "push": 8, "hitAdvantage": "unknown"
+      },
+      "cancels": [
+        { "kind": "chain", "target": "sample.pin", "outcome": "hit", "hitIndex": 2, "from": 11, "to": 14 }
+      ],
+      "resources": { "cost": 0, "whiff": 0, "hit": 7, "guard": 3, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "wind" },
+        { "tick": 5, "cel": "jab", "sound": "rush" },
+        { "tick": 7, "cel": "twist" },
+        { "tick": 10, "cel": "open", "sound": "crack" },
+        { "tick": 12, "cel": "settle" }
+      ],
+      "evidence": { "note": "Synthetic row for testing gap notation and evidence isolation.", "sourceRowIds": ["Sample-009"] }
+    },
+    {
+      "id": "sample.spark",
+      "fighterId": "sample",
+      "name": "Spark",
+      "intent": "Spend meter to threaten space after recovery.",
+      "input": { "command": "236P", "posture": "standing", "states": ["neutral", "cancel"] },
+      "proximity": { "min": 0, "max": null },
+      "phases": [
+        { "kind": "startup", "from": 0, "to": 9 },
+        { "kind": "release", "from": 9, "to": 10, "hitIndex": 1, "shape": "orb" },
+        { "kind": "recovery", "from": 10, "to": 27 }
+      ],
+      "shapes": [
+        { "id": "orb", "x": 96, "y": 64, "width": 44, "height": 44 }
+      ],
+      "projectile": { "speed": 12, "lifetime": 48 },
+      "outcomes": {
+        "guard": "either", "parry": "either", "knockdown": false,
+        "damage": 68, "stun": "unknown", "hitstun": 18, "blockstun": 12,
+        "hitstop": 5, "push": 22, "hitAdvantage": "unknown"
+      },
+      "cancels": [],
+      "resources": { "cost": 25, "whiff": 0, "hit": 0, "guard": 0, "parry": 0 },
+      "cues": [
+        { "tick": 0, "cel": "gather" },
+        { "tick": 9, "cel": "cast", "sound": "fizz" },
+        { "tick": 14, "cel": "return" }
+      ],
+      "evidence": { "note": "Synthetic release and flight clocks. Impact depends on distance.", "sourceRowIds": [] }
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "wasm_sha256": "a4c2b236e33b45afa002291871718816d14e15af15c61e658f953eb578e2c92c",
+  "units": "Zero-based impact tick. Other times count input ticks from impact. Guard is eligibility against an ordinary high. Jab excludes cancels. Walk is a forward step.",
+  "rows": [
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "light",
+      "outcome": "hit",
+      "impact": 4,
+      "owner_stop": 6,
+      "defender_stop": 6,
+      "shot_stop": 0,
+      "p": {
+        "guard": 17,
+        "jab": 17,
+        "walk": 17
+      },
+      "cpu": {
+        "guard": 20,
+        "jab": 21,
+        "walk": 21
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "light",
+      "outcome": "guard",
+      "impact": 4,
+      "owner_stop": 4,
+      "defender_stop": 4,
+      "shot_stop": 0,
+      "p": {
+        "guard": 15,
+        "jab": 15,
+        "walk": 15
+      },
+      "cpu": {
+        "guard": 1,
+        "jab": 15,
+        "walk": 15
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "light",
+      "outcome": "parry",
+      "impact": 4,
+      "owner_stop": 20,
+      "defender_stop": 16,
+      "shot_stop": 0,
+      "p": {
+        "guard": 31,
+        "jab": 31,
+        "walk": 31
+      },
+      "cpu": {
+        "guard": 1,
+        "jab": 17,
+        "walk": 17
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "heavy",
+      "outcome": "hit",
+      "impact": 4,
+      "owner_stop": 6,
+      "defender_stop": 6,
+      "shot_stop": 0,
+      "p": {
+        "guard": 17,
+        "jab": 17,
+        "walk": 17
+      },
+      "cpu": {
+        "guard": 20,
+        "jab": 21,
+        "walk": 21
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "heavy",
+      "outcome": "guard",
+      "impact": 4,
+      "owner_stop": 4,
+      "defender_stop": 4,
+      "shot_stop": 0,
+      "p": {
+        "guard": 15,
+        "jab": 15,
+        "walk": 15
+      },
+      "cpu": {
+        "guard": 1,
+        "jab": 15,
+        "walk": 15
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "heavy",
+      "outcome": "parry",
+      "impact": 4,
+      "owner_stop": 18,
+      "defender_stop": 16,
+      "shot_stop": 0,
+      "p": {
+        "guard": 29,
+        "jab": 29,
+        "walk": 29
+      },
+      "cpu": {
+        "guard": 1,
+        "jab": 17,
+        "walk": 17
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "wave",
+      "outcome": "hit",
+      "impact": 14,
+      "owner_stop": 0,
+      "defender_stop": 6,
+      "shot_stop": 0,
+      "p": {
+        "guard": 25,
+        "jab": 25,
+        "walk": 25
+      },
+      "cpu": {
+        "guard": 29,
+        "jab": 30,
+        "walk": 30
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "wave",
+      "outcome": "guard",
+      "impact": 14,
+      "owner_stop": 0,
+      "defender_stop": 4,
+      "shot_stop": 0,
+      "p": {
+        "guard": 25,
+        "jab": 25,
+        "walk": 25
+      },
+      "cpu": {
+        "guard": 1,
+        "jab": 20,
+        "walk": 20
+      }
+    },
+    {
+      "attacker": "p",
+      "fighter_id": 0,
+      "move": "wave",
+      "outcome": "parry",
+      "impact": 14,
+      "owner_stop": 0,
+      "defender_stop": 16,
+      "shot_stop": 16,
+      "p": {
+        "guard": 25,
+        "jab": 25,
+        "walk": 25
+      },
+      "cpu": {
+        "guard": 1,
+        "jab": 17,
+        "walk": 17
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "light",
+      "outcome": "hit",
+      "impact": 3,
+      "owner_stop": 6,
+      "defender_stop": 6,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 17,
+        "jab": 17,
+        "walk": 17
+      },
+      "p": {
+        "guard": 20,
+        "jab": 21,
+        "walk": 21
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "light",
+      "outcome": "guard",
+      "impact": 3,
+      "owner_stop": 4,
+      "defender_stop": 4,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 15,
+        "jab": 15,
+        "walk": 15
+      },
+      "p": {
+        "guard": 1,
+        "jab": 15,
+        "walk": 15
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "light",
+      "outcome": "parry",
+      "impact": 3,
+      "owner_stop": 20,
+      "defender_stop": 16,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 31,
+        "jab": 31,
+        "walk": 31
+      },
+      "p": {
+        "guard": 1,
+        "jab": 17,
+        "walk": 17
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "heavy",
+      "outcome": "hit",
+      "impact": 3,
+      "owner_stop": 6,
+      "defender_stop": 6,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 17,
+        "jab": 17,
+        "walk": 17
+      },
+      "p": {
+        "guard": 20,
+        "jab": 21,
+        "walk": 21
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "heavy",
+      "outcome": "guard",
+      "impact": 3,
+      "owner_stop": 4,
+      "defender_stop": 4,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 15,
+        "jab": 15,
+        "walk": 15
+      },
+      "p": {
+        "guard": 1,
+        "jab": 15,
+        "walk": 15
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "heavy",
+      "outcome": "parry",
+      "impact": 3,
+      "owner_stop": 18,
+      "defender_stop": 16,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 29,
+        "jab": 29,
+        "walk": 29
+      },
+      "p": {
+        "guard": 1,
+        "jab": 17,
+        "walk": 17
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "wave",
+      "outcome": "hit",
+      "impact": 12,
+      "owner_stop": 0,
+      "defender_stop": 6,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 25,
+        "jab": 25,
+        "walk": 25
+      },
+      "p": {
+        "guard": 29,
+        "jab": 30,
+        "walk": 30
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "wave",
+      "outcome": "guard",
+      "impact": 12,
+      "owner_stop": 0,
+      "defender_stop": 4,
+      "shot_stop": 0,
+      "cpu": {
+        "guard": 25,
+        "jab": 25,
+        "walk": 25
+      },
+      "p": {
+        "guard": 1,
+        "jab": 20,
+        "walk": 20
+      }
+    },
+    {
+      "attacker": "cpu",
+      "fighter_id": 1,
+      "move": "wave",
+      "outcome": "parry",
+      "impact": 12,
+      "owner_stop": 0,
+      "defender_stop": 16,
+      "shot_stop": 16,
+      "cpu": {
+        "guard": 25,
+        "jab": 25,
+        "walk": 25
+      },
+      "p": {
+        "guard": 1,
+        "jab": 17,
+        "walk": 17
+      }
+    }
+  ]
+}
