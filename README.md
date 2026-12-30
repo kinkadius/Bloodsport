@@ -32,6 +32,8 @@ node tests/exchange.mjs
 node tests/matchup.mjs
 node tests/arcade.mjs
 node tests/snapshots.mjs
+node tests/rollback.mjs
+node tests/headless.mjs
 node tests/rounds.mjs
 node tests/traces.mjs
 node tests/defense.mjs
@@ -48,6 +50,7 @@ node tests/arts.cjs
 node tests/roster.cjs
 node tests/dummy.cjs
 node tests/replay.cjs
+node tests/rollback.cjs
 node tests/controls.cjs
 node tests/practice.cjs
 ```
@@ -71,6 +74,12 @@ Record the output of `bs_clean(mask)` after combining all devices for each playe
 Win two rounds to take the match. Each round starts at 99. Blood counts 54 live updates per count and pauses the clock during shared stop and super freeze. A knockout takes precedence on the last update. Otherwise, the fighter with more life wins on time. A double knockout or equal life at time awards neither side a win. Play continues after the 120-tick break, even at one win each. Meter and the chosen arts carry between rounds. A fresh match clears the scores and meter. The count length and final draw policy are provisional.
 
 Use [matchSnapshots](src/snapshots.js) with the published payload, WebAssembly exports and match pointer. Call `save()` just before pair N. The returned JSON contains the format, build, rules and data versions, next tick and every named Match field. `restore(checkpoint)` validates the complete record before writing to memory. `compare(expected,actual)` returns null or the first different field and values at the checkpoint boundary. [The snapshot tests](tests/snapshots.mjs) show how to resume in a fresh instance.
+
+### Check a recording
+
+Run `node tools/replay.mjs` after building. The [sample recording](tests/traces/replay.json) starts with a jump across the opponent and includes inputs during super freeze. The [replay tool](tools/replay.mjs) runs it twice, then restores a nonzero checkpoint in a fresh WebAssembly instance and checks every remaining tick. To compare two recordings and repeat the first mismatch, see the [replay format and commands](tests/traces/README.md#paired-replays).
+
+The [local rollback driver](src/rollback.js) accepts the same input pairs. The [browser check](tests/rollback.cjs) delays one side at a time and compares corrected states, events and sound calls with an uninterrupted run. All inputs are delivered locally. This test opens no network session.
 
 ### Choose fighters
 
@@ -101,6 +110,8 @@ The [combat traces](tests/traces/README.md) compare six baseline combat trials, 
 
 For a color check on saved gameplay captures, run `python3 tests/check_palette.py .tools/fight.png .tools/super.png .tools/impact-*.png` after the browser and feedback tests. Requires Pillow. Use opaque PNGs after rendering. Check silhouette and pose readability separately.
 
+Run `node tests/capture.cjs Bloodsport.html .tools/exchange-review` with the same browser setup and a new output folder. Open `proof/index.html` inside that folder offline. Watch the first 34 muted exchanges at match speed, then use Space to pause, Left and Right to step and Up and Down to switch samples. The remaining samples vary stage position. Compare your observations with `key.json` after scoring. Append `?hud=1` to the viewer URL to restore labels.
+
 ## Folder map
 
 | Path | Contents |
@@ -111,6 +122,7 @@ For a color check on saved gameplay captures, run `python3 tests/check_palette.p
 | [src/](src/) | Browser host, canvas, input profiles, HUD and audio |
 | [assets/](assets/) | Rooftop artwork and animation and effects test fixtures |
 | [tests/](tests/) | Browser smoke test and [rendered palette check](tests/check_palette.py) |
+| [tools/](tools/) | Offline replay and comparison commands |
 | [build.sh](build.sh) and [pack.mjs](pack.mjs) | Build and bundle the playable HTML |
 
 ## Artwork

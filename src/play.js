@@ -164,7 +164,12 @@ function banner(message,scale,y=275) {
   type(message,640,y,scale,{align:.5,weight:.85,slant:.24})
 }
 function present(through) {
-  for(const {kind,tick,result} of timeline.confirm(through)) {
+  publishEvents(timeline.confirm(through))
+}
+// A delayed-input driver returns only newly confirmed events. Publish them
+// at the presentation boundary, after all silent replay steps have finished.
+function publishEvents(events) {
+  for(const {kind,tick,result} of events) {
     if(kind===7)roundDecision=result
     if(kind===14) {
       committedResult=result

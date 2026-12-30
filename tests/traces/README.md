@@ -65,6 +65,28 @@ Run `node tests/rounds.mjs` for finish rules 1 (KO), 2 (time), 3 (double KO) and
 
 Run `node tests/snapshots.mjs` for pre-tick states shared by Practice and Node. The ordered inventory comes from the two Fighter records and Match in [lib.blood](../../engine/lib.blood). It includes absolute and relative inputs, histories, buffers, position, movement, action and projectile state, stop clocks, poses, reactions, contacts, combo and resource counters, kit and art, CPU seed and intent, practice mode, round state and the latest event batch. Host audio, camera, event queues, memory offsets and images stay outside the snapshot.
 
+## Paired replays
+
+[replay.json](replay.json) uses format 1. Keep the exact build, rules and data versions from the game payload, both stable fighter IDs, zero-based art selections, mode, spacing and seed. Each entry in `pairs` is one ordered pair of cleaned absolute masks, starting at tick 0. Include held and neutral ticks, freeze and round breaks. Replaying a pair runs `bs_step2` without sampling devices or making new CPU decisions.
+
+From the project root, build once and run the following commands. For the mismatch example, copy the recording to `.tools/changed.json` and set the second value of pair 55 to zero.
+
+```sh
+node tools/replay.mjs tests/traces/replay.json
+node tools/replay.mjs tests/traces/replay.json .tools/changed.json > .tools/difference.json
+node tools/replay.mjs --repro .tools/difference.json
+```
+
+Exit 0 means the runs matched, 1 reports a difference and 2 indicates invalid input. The example changes P2's input during super freeze. The report identifies input tick 55, checkpoint 56 and `cpu.previous`. It includes the preceding nine pairs, the versions, seed and both prefixes ending at the first difference. A checkpoint number names the next input tick.
+
+For a restored run, compare the clean suffix starting at the saved tick with the resumed frames. The report also carries the resumed run's initial checkpoint. The tool checks the snapshot format, versions, mode, fighters, arts, seed and duration. It compares the restored state against the reference to detect differences in earlier play or starting positions.
+
+### Delayed input
+
+Create one [rollbackDriver](../../src/rollback.js) per match. Supply a snapshot codec, a silent two-input step returning the resulting state, Blood's `bs_clean` function as `clean`, and a fresh [event timeline](../../src/events.js). Choose remote seat 1 or 2. Call `advance(local, actual)` for an on-time input or `advance(local)` to repeat the last held remote input without the focus interruption bit. Submit late values with `receive([[tick, mask], ...])`. Replay begins at the earliest changed prediction. Only a contiguous prefix of actual inputs can be confirmed. Publish the returned events once, after replay, and draw the current state.
+
+The local test defaults retain 12 pairs and allow a 12-tick predicted lead. `stalled` waits for the outstanding gap. A rejected delivery reports `too-old`, `too-far` or `conflict` without changing the match. An older missing checkpoint cannot be reconstructed from this window. Stop and reload a trusted state before continuing a divergent run. `stats()` measures serialized history bytes, excluding JavaScript object overhead and presentation state. These are local test parameters.
+
 ## Resources and event order
 
 [damage.json](damage.json) records the two input streams, per-impact losses, posture, stun, meter, pursuit, landing and restore points. Run `node tests/damage.mjs` to replay and compare every remaining word. The 64-point gauge, 22-update drain, dizzy durations, scaling and pursuit costs in [damage.blood](../../engine/damage.blood) are provisional Bloodsport rules. The kick, wave and first Super Art deal 433 combined. Starting with a 52-damage jab changes the total to 439 after scaling.

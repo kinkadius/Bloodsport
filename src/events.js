@@ -25,7 +25,7 @@ function eventsFor(g) {
 
 // Replaying from N replaces the entire speculative suffix. Visual effects
 // are sampled from this same timeline. Only confirm() publishes sound/results.
-function eventTimeline() {
+export function eventTimeline() {
   let confirmed=-1
   const pending=new Map(),recent=[]
   function record(g) {

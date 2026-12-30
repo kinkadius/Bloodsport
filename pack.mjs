@@ -30,5 +30,5 @@ const payload = {
 const html = read('src/index.html','utf8')
   .replace('/*STYLE*/', () => ['style','dummy','arts'].map(k=>read('src/'+k+'.css','utf8')).join('\n'))
   .replace('/*GAME*/', () => 'const payload = '+JSON.stringify(payload).replaceAll('<','\\u003c')+';\n'+
-    ['art','hud','input','bindings','readout','practice','snapshots','dummy','select','events','feedback','play'].map(k=>read('src/'+k+'.js','utf8')).join('\n'))
+    ['art','hud','input','bindings','readout','practice','snapshots','dummy','select','events','rollback','feedback','play'].map(k=>read('src/'+k+'.js','utf8')).join('\n'))
 write('Bloodsport.html', html)
