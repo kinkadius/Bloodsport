@@ -20,7 +20,7 @@ assert.ok(process.argv.length === 2 || (process.argv.length === 3 && process.arg
 import {wasm, ptr, state, payload, bytes} from './packaged.mjs'
 assert.ok(history.every(key => payload.fighter.includes(key)))
 const moves = payload.roster.map(({id})=>Object.fromEntries(
-  payload.records.filter(m=>m?.fighterId===id && m.mechanics?.code).map(m=>[m.mechanics.code,{
+  payload.records.filter(m=>m?.fighterId===id && m.mechanics?.code && m.phases[0].kind!=='action').map(m=>[m.mechanics.code,{
     id:m.id,startup:m.phases.find(p=>['release','active'].includes(p.kind)).from+1,
     phases:m.phases, outcomes:m.outcomes
   }])))

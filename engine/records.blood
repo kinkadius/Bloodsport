@@ -38,6 +38,7 @@ priv struct RecordData {
     buffer: i32 = 1
     code: i32 = 0
     airborne: bool = false
+    air_only: bool = false
     is_super: bool = false
     art: i32 = 0
     stocks: i32 = 0
@@ -133,6 +134,9 @@ priv fn record_clear(mut f: Fighter) {
 }
 
 priv fn record_available(f: Fighter, m: RecordData, distance: i32) -> bool {
+    // Takeoff sets velocity before the first height update. Recheck a
+    // buffered command here so it cannot start after touchdown.
+    if m.air_only && (f.jump_kind == 0 || (f.y == 0 && f.vy <= 0)) { return false }
     m.book == f.book && (!m.is_super || f.art == m.art) &&
         f.meter >= m.cost && (m.speed == 0 || f.shot == 0) &&
         distance >= m.near && (m.far < 0 || distance < m.far) &&
@@ -201,7 +205,8 @@ priv fn record_advance(mut f: Fighter, distance: i32) {
     f.x += f.dir * record_travel(f.record, tick)
     f.run = box.run
     let fallback = if f.run != 0 { m.pose } else if m.crouch { 2 } else { 1 }
-    f.pose = if tick >= m.last && f.y > 0 { 8 } else { record_pose(f.record, tick, fallback) }
+    // A distinct jump normal owns its recovery cels until touchdown.
+    f.pose = if tick >= m.last && f.y > 0 && !m.air_only { 8 } else { record_pose(f.record, tick, fallback) }
     if f.run == 0 && tick < m.last {
         // A gap cannot lend a previous hit's contact to the next run.
         f.contact = 0

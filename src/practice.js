@@ -90,18 +90,23 @@ function commandText(command,mirror=false) {
 }
 function kitGuide(f) {
   const art=book?null:payload.roster[f.id].arts[f.art]
-  const rows=payload.records.filter(m=>m && m.fighterId===kits[f.book] &&
-    (!m.mechanics?.super || !art || m.id===art.id)).map(m=>{
-    const runs=m.phases.map(p=>({startup:'S',active:'A',gap:'G',release:'P',recovery:'R'})[p.kind]+
-      (p.from+1)+(p.to>p.from+1?'–'+p.to:'')).join(' ')
+  const moves=payload.records.filter(m=>m && m.fighterId===kits[f.book] &&
+    (!m.mechanics?.super || !art || m.id===art.id))
+  const rows=moves.map(m=>{
+    const runs=frameIntervals(m.phases)
     const o=m.outcomes, hits=m.mechanics?.hits || m.phases.filter(p=>p.kind==='active').length
-    return '<tr>'+[m.name,commandText(m.input.command),runs,m.phases.at(-1).to+1,o.hitstop,o.hitstun,o.blockstun,
-      o.damage+(hits>1?' × '+hits:''),m.resources.cost].map(cell=>'<td>'+escapeText(cell)+'</td>').join('')+'</tr>'
+    const contact=m.phases[0].kind==='action'?['—','—','—','—']:
+      [o.hitstop,o.hitstun,o.blockstun,o.damage+(hits>1?' × '+hits:'')]
+    return '<tr data-move="'+escapeText(m.id)+'">'+[m.name,commandText(m.input.command),runs,
+      m.phases.at(-1).to+1,...contact,m.resources.cost].map(cell=>'<td>'+escapeText(cell)+'</td>').join('')+'</tr>'
   }).join('')
+  const air=moves.some(m=>m.input.posture==='airborne')
+  const action=moves.some(m=>m.phases[0].kind==='action')
   return '<p>60 Hz · Directions face right. Reverse left and right when facing left.</p>'+
     '<table><thead><tr><th>Move</th><th>Input</th><th>Action frames</th><th>Free</th><th>Stop</th><th>Hitstun</th><th>Block</th><th>Damage</th><th>Cost</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<p>5 neutral · 2 down · 236 ↓ ↘ → · 623 → ↓ ↘ · P punch · K kick</p>'+
-    '<p>S startup · A active · G gap · P projectile release · R recovery · Free is the first action after a miss.</p>'+
+    '<p>5 neutral · 2 down · '+(air?'8 airborne · ':'')+'236 ↓ ↘ → · 623 → ↓ ↘ · P punch · K kick</p>'+
+    '<p>S startup · A active · G gap · P projectile release · R recovery · '+(action?'N non-striking action · ':'')+
+    'Free is the first action after an uninterrupted move.'+(air?' Landing interrupts airborne attacks.':'')+'</p>'+
     '<div class="route"><h2>'+escapeText(trialText(f))+'</h2><p>Hold back to guard or down-back to guard low. Tap forward or down to parry. LP + LK escapes a catch.</p></div>'
 }
 

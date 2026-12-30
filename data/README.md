@@ -26,6 +26,29 @@
 
 The optional version 1 mechanics object supplies per-move rules such as hit intervals, scaling, meter effects, chip, travel, clash and launch parameters. `code` is an optional package-local action code for effects. Blood resolves the active move by record. `bs_probe` projects sampled boxes. `bs_cancel(fighterPtr, targetRecord)` returns 1 for a legal target, including a move without an action code. [The inspector](../src/readout.js) queries a copy of the fighter. Impact outlines use pre-push position and posture. A visible run may already be spent.
 
+## Airborne normals and personal actions
+
+Use a separate move ID for each airborne attack. Set `input.posture` to `airborne`, include `neutral` in `input.states` for a direct attack, and set `input.command` to `8LP`, `8MP`, `8HP`, `8LK`, `8MK` or `8HK`. Here `8` means the fighter is jumping. Press the attack button during a jump, with or without a direction held. The airborne record takes precedence over a shared normal on that button. Its own phases, shapes and cues apply until completion or landing. A ground move with `mechanics.airborne` can still serve both postures where no separate airborne record exists.
+
+For a standing personal action use `HP+HK` with posture `standing`. Press both heavies together without up or down. The authored chord takes priority over either heavy alone. Give a strike the usual active phases and contact shapes. For a non-striking action use one uninterrupted `action` phase. For example, these fields describe twelve frames with the next action available on frame 13.
+
+```json
+{
+  "input": {"command":"HP+HK","posture":"standing","states":["neutral"]},
+  "phases": [{"kind":"action","from":0,"to":12}],
+  "shapes": [],
+  "projectile": null,
+  "cancels": [],
+  "outcomes": {
+    "guard":"none","parry":"none","knockdown":false,"damage":0,"stun":0,
+    "hitstun":0,"blockstun":0,"hitstop":0,"push":0,"hitAdvantage":0
+  },
+  "resources": {"cost":0,"hit":0,"guard":0,"parry":0,"whiff":0}
+}
+```
+
+Keep the usual identity, proximity, evidence and animation cues including a cel at tick zero. A non-striking action has no attack rectangle, contact gain or hit-based cancel. The move guide and Frame Lab show `N1–12`. The [isolated fixture](../tests/air-fixture.mjs) builds working examples without changing the four playable packages.
+
 ## Meter and move choices
 
 Mark selectable Super Arts with `mechanics.super: true` and set `mechanics.stocks` to 1, 2 or 3. Use a double quarter-circle forward plus punch or kick and include `neutral` in the input states. The move’s `resources.cost` sets the price of one stock. Its price times its stock count sets the total bank. The first such move in source order is the default and its bank must match the fighter’s `meterCapacity`. Fighters without a Super Art use that field directly.

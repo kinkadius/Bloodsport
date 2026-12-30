@@ -87,6 +87,20 @@ Create one [rollbackDriver](../../src/rollback.js) per match. Supply a snapshot 
 
 The local test defaults retain 12 pairs and allow a 12-tick predicted lead. `stalled` waits for the outstanding gap. A rejected delivery reports `too-old`, `too-far` or `conflict` without changing the match. An older missing checkpoint cannot be reconstructed from this window. Stop and reload a trusted state before continuing a divergent run. `stats()` measures serialized history bytes, excluding JavaScript object overhead and presentation state. These are local test parameters.
 
+### Reproduce a withdrawn KO
+
+Run the [forced rollback test](../forced-rollback.mjs) from the project root after building. Two separate WebAssembly instances consume delayed, reordered and duplicate samples. A third receives both tracks immediately. The test compares each newly confirmed checkpoint and the complete ordered event stream. It also runs an on-time control.
+
+```sh
+node tests/forced-rollback.mjs
+node tests/forced-rollback.mjs --repro > .tools/forced-rollback.json
+node tools/replay.mjs --repro .tools/forced-rollback.json
+```
+
+The last command intentionally returns 1. Its two prefixes preserve the difference **before correction**. On tick 1327 a missing forward tap predicts a knockout. The delivered tap parries the attack. The corrected run ends with the actual KO at 1372 and one confirmed match result at 1492. The browser suite `node tests/rollback.cjs` also checks that the predicted finish never opens a results panel and that a redraw never repeats a sound.
+
+The test delays up to 12 input pairs. The thirteenth advance stalls without consuming either input. Delivering the oldest missing pair permits recovery. A delivery containing an expired tick rejects the entire batch. This is a local history test and gives no network latency guarantee.
+
 ## Resources and event order
 
 [damage.json](damage.json) records the two input streams, per-impact losses, posture, stun, meter, pursuit, landing and restore points. Run `node tests/damage.mjs` to replay and compare every remaining word. The 64-point gauge, 22-update drain, dizzy durations, scaling and pursuit costs in [damage.blood](../../engine/damage.blood) are provisional Bloodsport rules. The kick, wave and first Super Art deal 433 combined. Starting with a 52-damage jab changes the total to 439 after scaling.

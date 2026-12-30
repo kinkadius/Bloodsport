@@ -50,7 +50,19 @@ function identity(record) {
 
 function timeline(move) {
   const {phases, projectile} = move
-  const shapes = index(move.shapes, 'shapes')
+  const action = phases?.[0]?.kind === 'action'
+  if (action) {
+    check(move.input.command === 'HP+HK' && phases.length === 1, 'invalid personal action timeline')
+    check(list(move.shapes, 'shapes', true).length === 0 && projectile === null,
+      'non-striking action cannot have attack shapes or a projectile')
+    const o = move.outcomes
+    check(o.guard === 'none' && o.parry === 'none' && !o.knockdown &&
+      !o.damage && !o.hitstun && !o.blockstun && !o.hitstop && !o.push &&
+      [0,'unknown'].includes(o.stun) && [0,'unknown'].includes(o.hitAdvantage) &&
+      !move.resources.hit && !move.resources.guard && !move.resources.parry,
+      'non-striking action cannot have contact effects')
+  }
+  const shapes = action ? new Map() : index(move.shapes, 'shapes')
   for (const box of shapes.values()) {
     fields(box, 'id x y width height')
     integer(box.x, 'x')
@@ -82,12 +94,12 @@ function timeline(move) {
       runs.push(phase)
     } else if (phase.kind === 'gap') {
       check(phases[i-1]?.kind === 'active' && phases[i+1]?.kind === 'active', 'gap between active runs required')
-    } else {
+    } else if (!action) {
       check((phase.kind === 'startup' && i === 0) ||
             (phase.kind === 'recovery' && i === phases.length - 1), 'unexpected phase ' + phase.kind)
     }
   }
-  check(runs.length, 'missing active run or release')
+  check(action || runs.length, 'missing active run or release')
   let last = -1
   for (const cue of list(move.cues, 'cues')) {
     fields(cue, 'tick cel', ['sound', 'pose'])
@@ -144,6 +156,9 @@ function validateMove(move, fighters, moves) {
   fields(input, 'command posture states')
   text(input.command, 'command')
   check(['standing', 'crouching', 'airborne'].includes(input.posture), 'invalid posture')
+  check((input.posture === 'airborne') === /^8[LMH][PK]$/.test(input.command), 'invalid airborne command or posture')
+  if (input.command === 'HP+HK')
+    check(input.posture === 'standing' && !move.mechanics?.airborne, 'personal action must be standing')
   for (const state of list(input.states, 'states'))
     check(['neutral', 'cancel', 'reversal'].includes(state), 'invalid input state')
   fields(proximity, 'min max')
@@ -268,8 +283,9 @@ export function simulation(move) {
     return {from, to, hitIndex, x, y, width, height}
   })
   const duration = move.phases.at(-1).to
-  const preActive = runs[0].from
-  const recovery = duration - runs.at(-1).to
+  // For a non-strike the entire duration is committed with no active ticks.
+  const preActive = runs[0]?.from ?? duration
+  const recovery = duration - (runs.at(-1)?.to ?? duration)
   const {damage, hitstun, blockstun} = move.outcomes
   // A flat Move cannot describe inactive gaps. Flight belongs to a separate clock.
   const simple = runs.length === 1 && move.projectile === null && !move.mechanics?.hits
@@ -282,6 +298,7 @@ export function simulation(move) {
 
 export function frameReadout(move) {
   const {duration, recovery, runs} = simulation(move)
+  if (!runs.length) return move.name + ' · action F1–' + duration + ' · act F' + (duration + 1)
   const activity = move.projectile
     ? 'release F' + (runs[0].from + 1) + ', contact depends on travel'
     : 'active ' + runs.map(run => 'F' + (run.from + 1) + '–' + run.to).join(', ')

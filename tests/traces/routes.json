@@ -1,5 +1,5 @@
 {
-  "wasm_sha256": "a4c2b236e33b45afa002291871718816d14e15af15c61e658f953eb578e2c92c",
+  "wasm_sha256": "44acd2af8756cc4cf891225974a3b11222665afc324da8e64547ad32a1e2fa19",
   "reset": "bs_pair with both slots using the trial kit in Practice",
   "inputs": [
     "repeat",

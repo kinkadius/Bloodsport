@@ -31,17 +31,20 @@ for (const m of moves) {
   const cmd = input.command
   const grip = cmd === 'LP+LK'
   const overhead = cmd === 'MP+MK'
+  const personal = cmd === 'HP+HK'
+  const air = input.posture === 'airborne'
   const motion = /^(236|623|214)/.test(cmd)
   const crouch = input.posture === 'crouching'
-  if (!(grip || overhead || a.ex || /^(2|5|236|623|214|236236)[LMH]?[PK]$/.test(cmd)) ||
-      input.posture === 'airborne' || crouch !== /^2[LMHPK]/.test(cmd))
+  if (!(grip || overhead || personal || air || a.ex || /^(2|5|236|623|214|236236)[LMH]?[PK]$/.test(cmd)) ||
+      crouch !== /^2[LMHPK]/.test(cmd))
     throw Error(m.id+' requires a new recognizer')
   const family = /^[25][PK]$/.test(cmd)
   const strength = family || (motion && !/[LMH][PK]$/.test(cmd)) ? 0 : motion ? 3 : overhead ? 2 : cmd.includes('H') ? 3 : cmd.includes('M') ? 2 : 1
   const pose = sim.projectile ? 10 : o.guard === 'low' ? 7 : cmd.endsWith('K') ? 6 : cmd.endsWith('HP') ? 9 : 4
   const options = {
     family:family ? cmd.endsWith('P') ? 'PUNCHES' : 'KICKS' : undefined,
-    code:a.code, airborne:a.airborne, is_super:a.super, art:m.art, stocks:a.stocks, scale:a.scale, chip:a.chip,
+    code:a.code, airborne:air || a.airborne, air_only:air || undefined,
+    is_super:a.super, art:m.art, stocks:a.stocks, scale:a.scale, chip:a.chip,
     stun_damage:o.stun === 'unknown' ? undefined : o.stun, juggle_cost:a.juggleCost, chip_damage:a.chipDamage,
     parry_meter:a.parryMeter,
     clash_width:sim.projectile?.clashWidth, clash_y:sim.projectile?.clashY,
@@ -52,7 +55,7 @@ for (const m of moves) {
   }
   const extra = Object.entries(options).filter(([,v])=>v!==undefined).map(([k,v])=>', '+k+': '+v).join('')
   rows.push(`    ${id} => RecordData { // ${m.id} · ${cmd}
-            book: ${book}, duration: ${sim.duration}, first: ${sim.preActive}, last: ${sim.runs.at(-1).to}, pose: ${pose}, strength: ${strength},
+            book: ${book}, duration: ${sim.duration}, first: ${sim.preActive}, last: ${sim.duration - sim.recovery}, pose: ${pose}, strength: ${strength},
             crouch: ${crouch}, motion: ${motion}, neutral: ${input.states.includes('neutral')}, buffer: ${a.buffer ?? (motion?2:1)},
             near: ${proximity.min}, far: ${proximity.max ?? -1}, guard: ${height[o.guard]}, parry: ${height[o.parry]}, knockdown: ${o.knockdown},
             damage: ${o.damage}, hitstun: ${o.hitstun}, blockstun: ${o.blockstun}, hitstop: ${o.hitstop}, push: ${o.push},
@@ -81,11 +84,16 @@ for (const m of moves) {
   // other family. Only the CPU emits shortcut signals.
   if (grip) throws.push(`if book == ${book} { return ${id} }`)
   else if (overhead) command(book,id,18,'record_chord(f, prior_press, MP | MK) && !held(f.relative, DOWN | UP)')
+  else if (personal) command(book,id,18,'f.y == 0 && f.vy == 0 && record_chord(f, prior_press, HP | HK) && !held(f.relative, DOWN | UP)')
   else {
     const button = cmd.replace(/^\d+/, '')
     const key = button === 'P' ? 'PUNCHES' : button === 'K' ? 'KICKS' : button
     if (a.crouchY !== undefined && key==='PUNCHES') techs.push(`if book == ${book} { return ${id} }`)
-    if (a.super) {
+    if (air) {
+      // 8 denotes jump posture. Inputs arrive before movement, so the
+      // last pre-jump sample starts an attack on the first airborne update.
+      command(book,id,30+strength,`f.jump_kind != 0 && (f.y > 0 || f.pre_jump == 1) && held(f.pressed, ${key})`)
+    } else if (a.super) {
       command(book,id,30,`f.art == ${m.art} && (held(f.pressed, BURST) || (f.double_time > 0 && held(f.pressed | f.released, ${key})))`)
     } else if (a.ex) {
       const window = cmd.startsWith('214') ? 'f.jump_kind == 0 && f.reverse > 0' :
@@ -180,6 +188,7 @@ emit('record_plan(book: i32, plan: i32, distance: i32) -> i32',plans,'plan')
 const targets=new Set(moves.flatMap(m=>m.cancels.map(c=>c.target)))
 function followup(cmd) {
   if (cmd === 'MP+MK') return 'MP | MK'
+  if (cmd === 'HP+HK') return 'HP | HK'
   if (cmd.startsWith('236236')) return 'BURST'
   if (cmd.startsWith('623')) return 'SPECIAL | UP'
   if (cmd.startsWith('214')) return 'SPECIAL | back'

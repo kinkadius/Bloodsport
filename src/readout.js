@@ -10,6 +10,12 @@ function probeFighter(f) {
   return Object.fromEntries(payload.probe.map((key,i)=>[key,view[i]]))
 }
 
+// The move list and live inspector use the same inclusive frame labels.
+function frameIntervals(phases) {
+  const prefix={startup:'S',active:'A',gap:'G',release:'P',recovery:'R',action:'N'}
+  return phases.map(p=>prefix[p.kind]+(p.from+1)+(p.to===p.from+1?'':'–'+p.to)).join(' ')
+}
+
 function practiceView(f) {
   const probe=probeFighter(f), boxes=[]
   const x=f.pre_height?f.pre_x:f.x,y=f.pre_height?f.pre_y:f.y
@@ -47,8 +53,7 @@ function practiceView(f) {
     if(state){name=state;phase=state.toUpperCase()}
   }
   if(phases) {
-    const prefix={startup:'S',active:'A',gap:'G',release:'P',recovery:'R'}
-    intervals=phases.map(p=>prefix[p.kind]+(p.from+1)+(p.to===p.from+1?'':'–'+p.to)).join(' ')
+    intervals=frameIntervals(phases)
     firstFree=phases.at(-1).to+1
     phase=phases.find(p=>age>p.from && age<=p.to)?.kind.toUpperCase() || 'IDLE'
   }

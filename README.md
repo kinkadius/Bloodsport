@@ -30,9 +30,11 @@ node tests/sluice.mjs
 node tests/wick.mjs
 node tests/exchange.mjs
 node tests/matchup.mjs
+node tests/matrix.mjs
 node tests/arcade.mjs
 node tests/snapshots.mjs
 node tests/rollback.mjs
+node tests/forced-rollback.mjs
 node tests/headless.mjs
 node tests/rounds.mjs
 node tests/traces.mjs
@@ -49,6 +51,7 @@ node tests/feedback.cjs
 node tests/arts.cjs
 node tests/roster.cjs
 node tests/dummy.cjs
+node tests/matrix.cjs
 node tests/replay.cjs
 node tests/rollback.cjs
 node tests/controls.cjs
@@ -81,6 +84,12 @@ Run `node tools/replay.mjs` after building. The [sample recording](tests/traces/
 
 The [local rollback driver](src/rollback.js) accepts the same input pairs. The [browser check](tests/rollback.cjs) delays one side at a time and compares corrected states, events and sound calls with an uninterrupted run. All inputs are delivered locally. This test opens no network session.
 
+Run `node tests/forced-rollback.mjs` to delay both input streams through a full match and compare two local peers against a third simulation. The [reproduction instructions](tests/traces/README.md#reproduce-a-withdrawn-ko) show how to inspect a late parry that prevented a knockout.
+
+### Test a character package
+
+To exercise [independent air attacks and personal actions](data/README.md#airborne-normals-and-personal-actions) in a disposable roster, run `node tests/air-actions.mjs`. For a browser check, retain the fixture in a new directory with `node tests/air-actions.mjs --stage .tools/air-test` and run `node tests/air-guide.cjs .tools/air-test/Bloodsport.html`. These commands use the same build tools and keep the regular roster intact.
+
 ### Choose fighters
 
 On the title screen or in Practice, open **Fighters** with B, controller Back or the menu button. Left and right change fighter. Up and down choose a side. Confirm with Start. Both sides can choose the same fighter. Tab swaps the pair. Start launches Arcade from the title. **Local VS** or X uses both players’ controls. M shows the selected fighters’ move lists.
@@ -100,7 +109,7 @@ Open **Practice** and **Frame Lab**. Press **.** to step one input tick, **R** t
 
 **Script** sets the response, delay in input ticks, spacing, meter and mix seed. **Record** starts paused at tick zero. Step or resume, then press **Stop**. One take of up to 60 seconds stays in memory for that matchup. **Replay** restores the starting state and both input tracks. **Swap** exchanges players and tracks. **Flip** mirrors positions and directions. For a custom opponent, record using **Drive dummy**, then choose **Script → Fight clip**. R resets a script with empty meters unless Full was selected. G returns to ordinary Practice.
 
-The [animation check](tests/animation.mjs) compares the recorded exchange with the packaged Blood step in both directions.
+The [exchange matrix](tests/traces/matrix.md) gives contact distances, input sequences and the earliest replies for both starter fighters. Run `node tests/matrix.mjs --export` for the complete recordings in `.tools/matrix.json`. Run `node tests/matrix.cjs` to record six close-range responses in **Drive dummy** and play against them with **Fight clip**. The [animation check](tests/animation.mjs) compares the recorded exchange with the packaged Blood step in both directions.
 
 [Blood events](engine/events.blood) carry the input tick, actor and sequence through [the presentation queue](src/events.js). Use `advancePair` for headless pairs. Feed every resulting state to `timeline.record`, including empty ticks. Replaying from the first changed tick replaces its unconfirmed suffix. Only confirmed events reach sound and results. Offline play confirms immediately at the next draw. Start a fresh timeline for a new match or Practice take.
 
