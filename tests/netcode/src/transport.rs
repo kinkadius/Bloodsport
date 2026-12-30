@@ -24,6 +24,7 @@ impl TransportProbe {
             })
             .reconnect_attempts(Some(1))
             .add_unreliable_channel()
+            .add_reliable_channel()
             .build();
         let connection_failed = Rc::new(Cell::new(false));
         let failed = connection_failed.clone();
@@ -56,17 +57,17 @@ impl TransportProbe {
         Ok(true)
     }
 
-    pub fn send(&mut self, packet: Vec<u8>) -> Result<(), JsError> {
+    pub fn send(&mut self, control: bool, packet: Vec<u8>) -> Result<(), JsError> {
         let peer = self.peer.ok_or_else(|| JsError::new("no peer"))?;
         self.socket
-            .channel_mut(0)
+            .channel_mut(usize::from(control))
             .try_send(packet.into(), peer)
             .map_err(|_| JsError::new("send failed"))
     }
 
-    pub fn receive(&mut self) -> Result<Array, JsError> {
+    pub fn receive(&mut self, control: bool) -> Result<Array, JsError> {
         let packets = Array::new();
-        for (source, packet) in self.socket.channel_mut(0).receive() {
+        for (source, packet) in self.socket.channel_mut(usize::from(control)).receive() {
             if Some(source) != self.peer {
                 return Err(JsError::new("unexpected sender"));
             }

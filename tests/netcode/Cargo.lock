@@ -331,9 +331,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "bloodsport-netcode"
+version = "0.1.0"
+dependencies = [
+ "ggrs",
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "bloodsport-probe"
 version = "0.1.0"
 dependencies = [
+ "bloodsport-netcode",
  "ggrs",
  "js-sys",
  "matchbox_socket",

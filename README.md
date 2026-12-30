@@ -86,7 +86,7 @@ The [local rollback driver](src/rollback.js) accepts the same input pairs. The [
 
 Run `node tests/forced-rollback.mjs` to delay both input streams through a full match and compare two local peers against a third simulation. The [reproduction instructions](tests/traces/README.md#reproduce-a-withdrawn-ko) show how to inspect a late parry that prevented a knockout.
 
-The optional [browser networking experiments](tests/netcode/README.md) test GGRS rollback with simulated delivery and Matchbox WebRTC between local browser processes separately. The offline game has no networking dependency.
+The optional [networking checks](tests/netcode/README.md) exercise the [Rust GGRS driver](netcode/src/lib.rs) and [Blood adapter](src/netcode/rollback.js) with simulated delivery. A separate [invitation handshake](src/netcode/handshake.js) runs over Matchbox WebRTC between local browser processes. Arcade and Practice have no networking dependency.
 
 ### Test a character package
 

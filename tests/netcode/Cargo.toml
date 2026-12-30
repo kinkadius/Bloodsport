@@ -8,6 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+bloodsport-netcode = { path = "../../netcode" }
 ggrs = { version = "=0.13.0", features = ["wasm-bindgen"] }
 matchbox_socket = { version = "=0.15.0", default-features = false, features = ["ggrs"] }
 wasm-bindgen = "=0.2.131"
